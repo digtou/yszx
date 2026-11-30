@@ -1,0 +1,35 @@
+# ============================================================
+# 开发环境（本地 Docker Compose 基础设施）
+# 端口取自 deploy/env/.env：MySQL 3307、Redis 6380、MinIO 9000
+# 默认值仅供本地开发，生产必须以环境变量覆盖
+# ============================================================
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3307}/${MYSQL_DATABASE:yszx}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false&rewriteBatchedStatements=true
+    username: ${MYSQL_USER:yszx}
+    password: ${MYSQL_PASSWORD:yszx_dev_pwd}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 3000
+
+mybatis-plus:
+  configuration:
+    # 开发期打印 SQL，便于核对字段映射
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+app:
+  jwt:
+    portal:
+      secret: ${APP_JWT_PORTAL_SECRET:dev-portal-secret-key-at-least-32-bytes-long!!}
+    admin:
+      secret: ${APP_JWT_ADMIN_SECRET:dev-admin-secret-key-at-least-32-bytes-long!!}
+  storage:
+    access-key: ${MINIO_ROOT_USER:yszx_minio}
+    secret-key: ${MINIO_ROOT_PASSWORD:yszx_minio_dev_pwd}
+  default-password: ${APP_DEFAULT_PASSWORD:admin123456}
+
+logging:
+  level:
+    com.yunshu.zhixue: DEBUG

@@ -1,0 +1,94 @@
+# ============================================================
+# 云枢智学后端公共配置（02 §4.3 / 04 §2）
+# 敏感项（数据库口令、JWT 密钥、MinIO 凭据）一律走环境变量，不落库、不入库源码
+# ============================================================
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+  # SSE 长连接：单问超时 5 分钟，容器读超时需大于该值（04 §2.9）
+  tomcat:
+    connection-timeout: 60s
+
+spring:
+  application:
+    name: yszx-backend
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+  servlet:
+    multipart:
+      # 图片 ≤5MB、Excel ≤5MB（04 §2.10 / §5.4）
+      max-file-size: 5MB
+      max-request-size: 10MB
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: UTC
+    date-format: yyyy-MM-dd HH:mm:ss
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3s
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+
+# ---------- MyBatis-Plus（02 D6 / D14） ----------
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    # 生产环境不打印 SQL；需要排查时在 dev profile 打开
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+      logic-delete-field: deleteFlag
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# ---------- 业务配置 ----------
+app:
+  jwt:
+    portal:
+      secret: ${APP_JWT_PORTAL_SECRET:}
+      issuer: yszx-portal
+      access-ttl-seconds: 7200
+      refresh-ttl-seconds: 1209600
+    admin:
+      secret: ${APP_JWT_ADMIN_SECRET:}
+      issuer: yszx-admin
+      access-ttl-seconds: 7200
+      refresh-ttl-seconds: 1209600
+  storage:
+    endpoint: ${MINIO_ENDPOINT:http://127.0.0.1:9000}
+    access-key: ${MINIO_ROOT_USER:}
+    secret-key: ${MINIO_ROOT_PASSWORD:}
+    bucket: ${MINIO_BUCKET:yszx}
+    public-url-prefix: /files
+  # 内置超级管理员初始密码（部署期由初始化器写入 BCrypt，明文不入库，04 Q9）
+  default-password: ${APP_DEFAULT_PASSWORD:}
+
+# ---------- 接口文档（D21） ----------
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+logging:
+  level:
+    root: INFO
+    com.yunshu.zhixue: INFO

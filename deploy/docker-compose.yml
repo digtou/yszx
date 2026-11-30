@@ -1,0 +1,162 @@
+# ============================================================
+# 云枢智学（yszx）开发基础设施编排
+# 依据：docs/design/02.整体架构设计.md  4.6 deploy 目录 / 2.4 部署架构
+#
+# 一键启动 MySQL 8.0 + Redis 7 + MinIO（S3 兼容）
+#   cd deploy
+#   cp env/.env.example env/.env      # 首次
+#   docker compose --env-file env/.env up -d
+#
+# 前置：Docker Desktop 已启动（WSL2 后端）
+# 生产环境同构部署，仅需替换 env/.env 中的口令与端口
+# ============================================================
+
+name: ${COMPOSE_PROJECT_NAME:-yszx}
+
+services:
+  # ----------------------------------------------------------
+  # MySQL 8.0 —— 业务主库
+  # 规范：InnoDB / utf8mb4 / utf8mb4_0900_ai_ci（见 scripts/sql/schema.sql）
+  # 时区：容器与连接均固定 +00:00，业务时间统一 UTC 存储，
+  #       展示层与每日配额由应用层按 Asia/Shanghai 转换（D17）
+  # ----------------------------------------------------------
+  mysql:
+    image: mysql:${MYSQL_VERSION:-8.0.46}
+    container_name: ${COMPOSE_PROJECT_NAME:-yszx}-mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      # 题库与面试题库 Excel 导入单次上限 500 行，默认 4MB 足够；
+      # 放宽到 16MB 以兼容批量 SQL 导入
+      - --max-allowed-packet=16M
+      # 显式关闭物理外键能力不通过服务器参数控制（由应用层保证），
+      # 但关闭 sql_mode 的严格外键检查便于开发期手工调整数据
+      - --sql-mode=STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-yszx}
+      MYSQL_USER: ${MYSQL_USER:-yszx}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: ${TZ:-Asia/Shanghai}
+    ports:
+      # 仅绑定回环地址，避免开发机数据库暴露到局域网
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 首次初始化时自动执行建表脚本（按文件名顺序执行）
+      # 已初始化的数据卷不会重复执行，需重建卷才生效
+      - ../scripts/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h 127.0.0.1 -u root -p"$$MYSQL_ROOT_PASSWORD" --silent
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks:
+      - yszx-net
+
+  # ----------------------------------------------------------
+  # Redis 7 —— 登录态 / 黑名单 / 验证码 / AI 配额 / 看板缓存 / 限流
+  # 持久化：AOF 每秒落盘，兼顾开发期数据留存与性能
+  # ----------------------------------------------------------
+  redis:
+    image: redis:${REDIS_VERSION:-7.2-alpine}
+    container_name: ${COMPOSE_PROJECT_NAME:-yszx}-redis
+    restart: unless-stopped
+    command:
+      # 未设置密码时不追加 --requirepass（开发环境默认无密码）
+      - sh
+      - -c
+      - >
+        if [ -n "$${REDIS_PASSWORD}" ]; then
+          exec redis-server --appendonly yes --appendfsync everysec --requirepass "$${REDIS_PASSWORD}";
+        else
+          exec redis-server --appendonly yes --appendfsync everysec;
+        fi
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      TZ: ${TZ:-Asia/Shanghai}
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          if [ -n "$${REDIS_PASSWORD}" ]; then
+            redis-cli -a "$${REDIS_PASSWORD}" --no-auth-warning ping;
+          else
+            redis-cli ping;
+          fi
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - yszx-net
+
+  # ----------------------------------------------------------
+  # MinIO —— S3 兼容对象存储（Logo / 默认头像 / 学员头像）
+  #
+  # 镜像选择说明：
+  #   MinIO 官方已停止在 Docker Hub / quay.io 公开分发社区版镜像：
+  #     minio/minio  → denied（仓库已从 namespace 移除）
+  #     quay.io/minio/minio → 401
+  #     dl.min.io 二进制 → 410 Gone
+  #   改用 chainguard/minio：重新打包的 MinIO 官方二进制
+  #   （RELEASE.2026-11-23T00-10-37Z，AGPLv3），已验证健康检查与 Console 正常。
+  #
+  # 安全上下文：chainguard 镜像以 UID 65532（nonroot）运行，
+  #   数据卷首次挂载由 Docker 初始化时赋予该用户权限。
+  # ----------------------------------------------------------
+  minio:
+    image: ${MINIO_IMAGE:-chainguard/minio}:${MINIO_TAG:-latest}
+    container_name: ${COMPOSE_PROJECT_NAME:-yszx}-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      # 浏览器直连 API 端口时用于生成预签名 URL 的对外地址
+      MINIO_BROWSER_REDIRECT_URL: http://localhost:${MINIO_CONSOLE_PORT:-9001}
+      TZ: ${TZ:-Asia/Shanghai}
+    ports:
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
+      # Console 管理界面
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      # chainguard 镜像为精简构建，不含 curl/wget；mc 需先配置别名且不支持超时参数。
+      # 改用 bash 内置 /dev/tcp 探测 API 端口可连通性，无外部依赖。
+      test:
+        - CMD-SHELL
+        - timeout 3 bash -c '</dev/tcp/127.0.0.1/9000' || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - yszx-net
+
+# ----------------------------------------------------------
+# 具名卷：数据持久化，docker compose down 不会删除
+# 需要清空重建时使用：docker compose down -v
+# ----------------------------------------------------------
+volumes:
+  mysql-data:
+    name: ${COMPOSE_PROJECT_NAME:-yszx}-mysql-data
+  redis-data:
+    name: ${COMPOSE_PROJECT_NAME:-yszx}-redis-data
+  minio-data:
+    name: ${COMPOSE_PROJECT_NAME:-yszx}-minio-data
+
+networks:
+  yszx-net:
+    name: ${COMPOSE_PROJECT_NAME:-yszx}-net
+    driver: bridge

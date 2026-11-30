@@ -1,0 +1,53 @@
+# ---------- 环境变量与密钥 ----------
+# .env 含真实口令，只提交 .env.example 模板
+deploy/env/.env
+*.env.local
+*.env.prod
+*.env.production
+
+# ---------- 后端 (Maven / Java) ----------
+backend/target/
+*.class
+*.jar
+*.war
+.mvn/wrapper/maven-wrapper.jar
+.classpath
+.project
+.settings/
+
+# ---------- 前端 (Node / Vite) ----------
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+.pnpm-debug.log*
+npm-debug.log*
+yarn-error.log*
+# D21：openapi.json 生成的类型产物
+**/src/types/generated/
+# 本地 env 文件，只提交 .env.example
+portal-web/.env.development.local
+admin-web/.env.development.local
+
+# ---------- IDE ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+!.vscode/extensions.json
+
+# ---------- 操作系统 ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- 日志与临时文件 ----------
+logs/
+*.log
+tmp/
+temp/
+
+# ---------- Docker 数据卷（本地绑定挂载时） ----------
+deploy/data/

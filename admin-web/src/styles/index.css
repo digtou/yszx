@@ -1,0 +1,23 @@
+:root {
+  --color-primary: #667eea;
+  --bg-primary: #ffffff;
+  --bg-sidebar: #1f2430;
+  --bg-hover: #f4f6fd;
+  --text-primary: #1f2d3d;
+  --text-secondary: #6b7a90;
+  --border-color: #e8ecf3;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--text-primary);
+}

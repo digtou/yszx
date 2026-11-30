@@ -1,0 +1,31 @@
+:root {
+  /* 主题变量（对齐原型视觉，后续替换为站点品牌色） */
+  --color-primary: #667eea;
+  --color-primary-light: #8fa3f5;
+  --bg-primary: #ffffff;
+  --bg-hover: #f4f6fd;
+  --bg-section: #f8f9fe;
+  --text-primary: #1f2d3d;
+  --text-secondary: #6b7a90;
+  --border-color: #e8ecf3;
+  --success: #2ecc71;
+  --warning: #f39c12;
+  --danger: #e74c3c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+}
+
+a {
+  color: var(--color-primary);
+}
