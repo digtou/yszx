@@ -14,11 +14,15 @@ import com.yunshu.zhixue.modules.stats.dto.StudentStats;
 import com.yunshu.zhixue.modules.stats.service.StudentStatsService;
 import com.yunshu.zhixue.modules.student.dto.BatchIdsRequest;
 import com.yunshu.zhixue.modules.student.dto.BatchStatusRequest;
+import com.yunshu.zhixue.modules.student.dto.ProfileUpdateRequest;
+import com.yunshu.zhixue.modules.student.dto.PortalProfileResponse;
 import com.yunshu.zhixue.modules.student.dto.StudentDetailResponse;
 import com.yunshu.zhixue.modules.student.dto.StudentRow;
 import com.yunshu.zhixue.modules.student.entity.Student;
 import com.yunshu.zhixue.modules.student.mapper.StudentMapper;
+import com.yunshu.zhixue.modules.subject.service.SubjectService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,12 +33,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
- * 学员管理服务（04 §5.8 A-U01~A-U08）。
+ * 学员管理服务（04 §5.8 A-U01~A-U08；§4.8 P-M01/P-M02 个人中心）。
  *
- * <p>学员只读管理：列表/详情/启禁用/删除/导出，不提供编辑学员资料的入口。
- * 学习统计经 stats 模块批量聚合（02 §3.2 不跨模块直连 Mapper，注 2）；
+ * <p>管理端为只读管理（列表/详情/启禁用/删除/导出）；学员端个人中心经本服务
+ * 读取与修改本人资料。学习统计经 stats 模块聚合（02 §3.2 不跨模块直连 Mapper）；
  * 删除为逻辑删除，其练习/面试明细数据保留（03 §6）。
  */
 @Service
@@ -44,8 +49,11 @@ public class StudentService {
     private static final DateTimeFormatter EXPORT_TIME =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+
     private final StudentMapper studentMapper;
     private final StudentStatsService studentStatsService;
+    private final SubjectService subjectService;
 
     /** 学员列表（A-U01）：昵称/手机号模糊 + 状态筛选，created_at DESC, id DESC */
     public PageResult<StudentRow> list(String keyword, Integer status, Long page, Long pageSize) {
@@ -171,6 +179,104 @@ public class StudentService {
         } catch (IOException e) {
             throw BizException.of(ErrorCode.INTERNAL_ERROR);
         }
+    }
+
+    // ---------- 个人中心（学员端 P-M01/P-M02） ----------
+
+    /** 个人信息（P-M01）：手机号脱敏 + 学习统计（只计未删除明细，无数据记 0） */
+    public PortalProfileResponse portalProfile(Long id) {
+        Student student = requireStudent(id);
+        StudentStats stats = studentStatsService.stats(id);
+        long wrongCount = studentStatsService.wrongQuestionCount(id);
+        return new PortalProfileResponse(
+                student.getId(),
+                student.getNickname(),
+                maskMobile(student.getMobile()),
+                student.getEmail(),
+                student.getGender(),
+                student.getPreferredSubjectId(),
+                student.getAvatar(),
+                student.getGuideFinished() != null && student.getGuideFinished() == 1,
+                new PortalProfileResponse.Stats(
+                        stats.practiceCount(), stats.interviewCount(), wrongCount),
+                new PortalProfileResponse.Study(stats.studyDays(), stats.accuracyRate()));
+    }
+
+    /**
+     * 修改资料（P-M02）：全量提交语义（与表单一致）——email/avatar/preferredSubjectId
+     * 空即清空写 NULL，gender 缺省保留原值；邮箱应用层唯一预检 + 唯一键兜底（Q11）。
+     * 返回修改后的最新个人信息。
+     */
+    @Transactional
+    public PortalProfileResponse updatePortalProfile(Long id, ProfileUpdateRequest request) {
+        requireStudent(id);
+
+        String nickname = request.nickname().trim();
+        if (nickname.isEmpty() || nickname.length() > 20) {
+            throw BizException.of(ErrorCode.PARAM_INVALID, "用户名长度须为 1~20 个字符");
+        }
+
+        String email = emptyToNull(request.email());
+        if (email != null) {
+            if (!EMAIL_PATTERN.matcher(email).matches()) {
+                throw BizException.of(ErrorCode.PARAM_INVALID, "邮箱格式不正确");
+            }
+            Long others = studentMapper.selectCount(Wrappers.<Student>lambdaQuery()
+                    .eq(Student::getEmail, email)
+                    .ne(Student::getId, id));
+            if (others != null && others > 0) {
+                throw BizException.of(ErrorCode.CONTACT_OCCUPIED, "该邮箱已被其他账号使用");
+            }
+        }
+
+        String avatar = emptyToNull(request.avatar());
+        if (avatar != null && !avatar.startsWith("/files/")) {
+            throw BizException.of(ErrorCode.PARAM_INVALID, "头像须为站内图片链接（/files/**）");
+        }
+
+        Long preferredSubjectId = request.preferredSubjectId();
+        if (preferredSubjectId != null) {
+            boolean exists = subjectService.listDict().stream()
+                    .anyMatch(s -> java.util.Objects.equals(s.id(), preferredSubjectId));
+            if (!exists) {
+                throw BizException.of(ErrorCode.PARAM_INVALID, "所属学科不存在");
+            }
+        }
+
+        Integer gender = request.gender();
+        if (gender != null && gender != 0 && gender != 1 && gender != 2) {
+            throw BizException.of(ErrorCode.PARAM_INVALID, "性别取值 0/1/2");
+        }
+
+        try {
+            var update = Wrappers.<Student>lambdaUpdate()
+                    .eq(Student::getId, id)
+                    .set(Student::getNickname, nickname)
+                    .set(Student::getEmail, email)
+                    .set(Student::getAvatar, avatar)
+                    .set(Student::getPreferredSubjectId, preferredSubjectId);
+            if (gender != null) {
+                update.set(Student::getGender, gender);
+            }
+            studentMapper.update(null, update);
+        } catch (DataIntegrityViolationException e) {
+            // uk_student_email 并发兜底（Q11）
+            throw BizException.of(ErrorCode.CONTACT_OCCUPIED, "该邮箱已被其他账号使用");
+        }
+        return portalProfile(id);
+    }
+
+    /** 手机号脱敏：138****1234（P-M01，仅学员端展示口径） */
+    private static String maskMobile(String mobile) {
+        if (mobile == null || mobile.length() < 7) {
+            return "";
+        }
+        return mobile.substring(0, 3) + "****" + mobile.substring(mobile.length() - 4);
+    }
+
+    /** 空白串 → null（可清空字段的统一口径） */
+    private static String emptyToNull(String text) {
+        return text == null || text.isBlank() ? null : text;
     }
 
     // ---------- 内部工具 ----------

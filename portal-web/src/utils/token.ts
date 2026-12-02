@@ -17,6 +17,11 @@ export function getRefreshToken(): string | null {
   return storage().getItem(REFRESH_KEY)
 }
 
+/** 是否处于「记住我」会话（静默续期换发令牌时沿用原存储位置） */
+export function isRemembered(): boolean {
+  return localStorage.getItem(REMEMBER_KEY) === '1'
+}
+
 export function saveTokens(accessToken: string, refreshToken: string, remember: boolean): void {
   clearTokens()
   if (remember) {
@@ -31,6 +36,8 @@ export function saveTokens(accessToken: string, refreshToken: string, remember: 
 export function clearTokens(): void {
   localStorage.removeItem(ACCESS_KEY)
   localStorage.removeItem(REFRESH_KEY)
+  localStorage.removeItem(REMEMBER_KEY)
   sessionStorage.removeItem(ACCESS_KEY)
   sessionStorage.removeItem(REFRESH_KEY)
+  sessionStorage.removeItem(REMEMBER_KEY)
 }

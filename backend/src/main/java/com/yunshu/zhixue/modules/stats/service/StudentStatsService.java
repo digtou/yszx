@@ -77,6 +77,11 @@ public class StudentStatsService {
         return batchStats(List.of(studentId)).getOrDefault(studentId, StudentStats.zero(studentId));
     }
 
+    /** 错题本题数（P-M01 wrongQuestionCount，未删除行） */
+    public long wrongQuestionCount(Long studentId) {
+        return statsMapper.wrongQuestionCount(studentId);
+    }
+
     /**
      * 该学员 AI 面试记录分页（A-U07，默认 5 条/页、上限 100）。
      * completedAt 出参转 Asia/Shanghai 展示值（04 §2.11）。

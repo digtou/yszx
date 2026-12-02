@@ -1,21 +1,34 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { login } from '@/api/modules/auth'
 import { saveTokens } from '@/utils/token'
+import { portalUrl } from '@/utils/portal'
+import { useSettingsStore } from '@/stores/settings'
 import { useUserStore } from '@/stores/user'
 
 /**
  * 后台登录（需求 §4.1）：左侧品牌区 + 右侧登录表单（原型 login.html 分栏布局），
  * 管理员账号 + 密码，记住登录状态默认勾选。
+ * 品牌区项目名/Logo 联动「系统设置」（A-T01 同源数据，登录前经 P-S01 公开口读取）。
  */
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const settingsStore = useSettingsStore()
 
 const form = ref({ account: '', password: '', remember: true })
 const loading = ref(false)
+const logoFailed = ref(false)
+
+/** 项目名/Logo 跟随系统设置，未取到时回退默认（与 AdminLayout 同口径） */
+const siteName = computed(() => settingsStore.settings?.siteName || '云枢智学')
+const logoUrl = computed(() => settingsStore.settings?.logoUrl || '')
+
+onMounted(() => {
+  void settingsStore.fetchPublic()
+})
 
 async function submit(): Promise<void> {
   if (!form.value.account || !form.value.password) {
@@ -40,8 +53,16 @@ async function submit(): Promise<void> {
     <!-- 左侧品牌区 -->
     <section class="brand-section">
       <div class="brand-content">
-        <div class="brand-logo"><span class="brand-mark">◈</span></div>
-        <h1 class="brand-title">云枢智学</h1>
+        <div class="brand-logo">
+          <img
+            v-if="logoUrl && !logoFailed"
+            :src="logoUrl"
+            alt="logo"
+            @error="logoFailed = true"
+          />
+          <span v-else class="brand-mark">◈</span>
+        </div>
+        <h1 class="brand-title">{{ siteName }}</h1>
         <p class="brand-subtitle">AI版 · 管理后台</p>
         <ul class="brand-features">
           <li class="brand-feature">
@@ -87,7 +108,7 @@ async function submit(): Promise<void> {
           </div>
           <el-button class="login-btn" :loading="loading" @click="submit"><el-icon><Key /></el-icon>登 录</el-button>
           <div class="back-link">
-            <a href="/">← 返回学员前台</a>
+            <a :href="portalUrl()">← 返回学员前台</a>
           </div>
         </el-form>
       </div>
@@ -148,6 +169,11 @@ async function submit(): Promise<void> {
   font-size: 48px;
   line-height: 1;
   color: #fff;
+}
+.brand-logo img {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
 }
 .brand-title {
   margin: 0 0 8px;

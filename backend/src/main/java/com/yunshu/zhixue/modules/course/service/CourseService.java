@@ -55,7 +55,8 @@ public class CourseService {
             return List.of();
         }
         return courseMapper.selectBatchIds(ids).stream()
-                .map(c -> new CourseBrief(c.getId(), c.getName(), c.getBvid(), c.getDurationMinutes()))
+                .map(c -> new CourseBrief(c.getId(), c.getName(), c.getBvid(), c.getDurationMinutes(),
+                        c.getSource(), c.getCoverUrl()))
                 .toList();
     }
 

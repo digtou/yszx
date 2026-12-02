@@ -48,6 +48,62 @@ public interface StatsMapper {
     @Select("SELECT COUNT(*) FROM interview_record WHERE student_id = #{studentId} AND delete_flag = 0")
     long countInterviewRecords(@Param("studentId") Long studentId);
 
+    /** P-H01 平台数据：学员数 / 已上架面试题数 / 面试数 / 好评数（overall_score>=8，D4-3） */
+    @Select("SELECT " +
+            "(SELECT COUNT(*) FROM student WHERE delete_flag = 0) AS studentCount, " +
+            "(SELECT COUNT(*) FROM interview_question WHERE status = 1 AND delete_flag = 0) AS questionCount, " +
+            "(SELECT COUNT(*) FROM interview_record WHERE delete_flag = 0) AS interviewCount, " +
+            "(SELECT COUNT(*) FROM interview_record WHERE delete_flag = 0 AND overall_score >= 8) AS goodCount")
+    PlatformStatsRow platformStats();
+
+    /** P-H02 热门阶段：未删除学科 + 启用阶段，按已上架题目数倒序（题目数子查询单条 SQL 聚合） */
+    @Select("SELECT s.id AS stageId, sub.id AS subjectId, sub.name AS subjectName, " +
+            "s.name AS stageName, " +
+            "(SELECT COUNT(*) FROM question q WHERE q.stage_id = s.id " +
+            "AND q.status = 1 AND q.delete_flag = 0) AS questionCount " +
+            "FROM stage s INNER JOIN subject sub ON sub.id = s.subject_id AND sub.delete_flag = 0 " +
+            "WHERE s.status = 1 AND s.delete_flag = 0 " +
+            "ORDER BY questionCount DESC, s.sort_order ASC, s.id ASC")
+    List<HotStageRow> hotStages();
+
+    /** P-H03 近 7 天练习：按上海日界（UTC+8）分组，仅返回有练习的日期 */
+    @Select("SELECT DATE(DATE_ADD(practiced_at, INTERVAL 8 HOUR)) AS day, COUNT(*) AS cnt " +
+            "FROM practice_record WHERE student_id = #{studentId} AND delete_flag = 0 " +
+            "AND practiced_at >= #{startUtc} GROUP BY day ORDER BY day ASC")
+    List<DayCountRow> weekTrend(@Param("studentId") Long studentId,
+                                @Param("startUtc") java.time.LocalDateTime startUtc);
+
+    /** P-H03 连续学习：有练习的上海日期倒序（近 400 天足够覆盖连续天数计算） */
+    @Select("SELECT DISTINCT DATE(DATE_ADD(practiced_at, INTERVAL 8 HOUR)) AS day " +
+            "FROM practice_record WHERE student_id = #{studentId} AND delete_flag = 0 " +
+            "ORDER BY day DESC LIMIT 400")
+    List<DayRow> practiceDays(@Param("studentId") Long studentId);
+
+    /** P-H03 新手引导标记（student.guide_finished） */
+    @Select("SELECT guide_finished FROM student WHERE id = #{studentId} AND delete_flag = 0")
+    Integer guideFinished(@Param("studentId") Long studentId);
+
+    /** P-M01 错题本题数（wrong_question 未删除行，含待复习与已掌握） */
+    @Select("SELECT COUNT(*) FROM wrong_question WHERE student_id = #{studentId} AND delete_flag = 0")
+    long wrongQuestionCount(@Param("studentId") Long studentId);
+
+    /** P-H01 平台数据行 */
+    record PlatformStatsRow(long studentCount, long questionCount, long interviewCount, long goodCount) {
+    }
+
+    /** P-H02 热门阶段行 */
+    record HotStageRow(Long stageId, Long subjectId, String subjectName, String stageName,
+                       long questionCount) {
+    }
+
+    /** 按上海日界聚合的日期计数行 */
+    record DayCountRow(java.time.LocalDate day, long cnt) {
+    }
+
+    /** 有练习的日期行 */
+    record DayRow(java.time.LocalDate day) {
+    }
+
     /**
      * 该学员面试记录分页（completed_at DESC, id DESC）。
      * 学科名为历史归属，LEFT JOIN 不过滤已删学科（历史记录如实展示）。

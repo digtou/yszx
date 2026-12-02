@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { useSettingsStore } from '@/stores/settings'
+import { portalUrl } from '@/utils/portal'
 import { menuGroups } from '@/router'
 
 /**
@@ -125,7 +126,7 @@ function handleLogout(): void {
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item command="portal">
-                  <a href="/" target="_blank" class="plain-link">返回前台</a>
+                  <a :href="portalUrl()" target="_blank" class="plain-link">返回前台</a>
                 </el-dropdown-item>
                 <el-dropdown-item divided command="logout" class="logout-item">退出登录</el-dropdown-item>
               </el-dropdown-menu>
