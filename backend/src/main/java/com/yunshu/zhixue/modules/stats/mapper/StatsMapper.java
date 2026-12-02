@@ -1,0 +1,73 @@
+package com.yunshu.zhixue.modules.stats.mapper;
+
+import com.yunshu.zhixue.modules.stats.dto.InterviewRecordRow;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * 学习/面试统计聚合 Mapper（02 §3.2 规则 5：stats 只读各模块数据）。
+ *
+ * <p>全部为只读聚合 SQL，按学员 id 批量 GROUP BY 取回（调用方按当前页学员 id 传入，
+ * 避免 N+1，04 A-U01 注 2）；只计入未删除明细行（delete_flag=0）。
+ * 学习天数按 Asia/Shanghai 日界去重：UTC 时间 +8 小时后取日期。
+ */
+@Mapper
+public interface StatsMapper {
+
+    /** 刷题统计（含学习天数）：practiceCount / correctCount / studyDays 按学员聚合 */
+    @Select("<script>" +
+            "SELECT student_id AS studentId, COUNT(*) AS practiceCount, " +
+            "COALESCE(SUM(is_correct), 0) AS correctCount, " +
+            "COUNT(DISTINCT DATE(DATE_ADD(practiced_at, INTERVAL 8 HOUR))) AS studyDays " +
+            "FROM practice_record WHERE delete_flag = 0 AND student_id IN " +
+            "<foreach collection='ids' item='sid' open='(' separator=',' close=')'>#{sid}</foreach> " +
+            "GROUP BY student_id</script>")
+    List<PracticeStatRow> practiceStats(@Param("ids") Collection<Long> ids);
+
+    /** 面试次数按学员聚合 */
+    @Select("<script>" +
+            "SELECT student_id AS studentId, COUNT(*) AS cnt FROM interview_record " +
+            "WHERE delete_flag = 0 AND student_id IN " +
+            "<foreach collection='ids' item='sid' open='(' separator=',' close=')'>#{sid}</foreach> " +
+            "GROUP BY student_id</script>")
+    List<CountRow> interviewCounts(@Param("ids") Collection<Long> ids);
+
+    /** 已学课程数按学员聚合（route_course_completion） */
+    @Select("<script>" +
+            "SELECT student_id AS studentId, COUNT(*) AS cnt FROM route_course_completion " +
+            "WHERE delete_flag = 0 AND student_id IN " +
+            "<foreach collection='ids' item='sid' open='(' separator=',' close=')'>#{sid}</foreach> " +
+            "GROUP BY student_id</script>")
+    List<CountRow> courseCounts(@Param("ids") Collection<Long> ids);
+
+    /** 该学员面试记录总数（弹窗内分页 total） */
+    @Select("SELECT COUNT(*) FROM interview_record WHERE student_id = #{studentId} AND delete_flag = 0")
+    long countInterviewRecords(@Param("studentId") Long studentId);
+
+    /**
+     * 该学员面试记录分页（completed_at DESC, id DESC）。
+     * 学科名为历史归属，LEFT JOIN 不过滤已删学科（历史记录如实展示）。
+     */
+    @Select("SELECT r.id AS id, r.completed_at AS completedAt, s.name AS subjectName, " +
+            "r.difficulty AS difficulty, r.question_count AS questionCount, " +
+            "r.overall_score AS overallScore " +
+            "FROM interview_record r LEFT JOIN subject s ON s.id = r.subject_id " +
+            "WHERE r.student_id = #{studentId} AND r.delete_flag = 0 " +
+            "ORDER BY r.completed_at DESC, r.id DESC " +
+            "LIMIT #{limit} OFFSET #{offset}")
+    List<InterviewRecordRow> pageInterviewRecords(@Param("studentId") Long studentId,
+                                                  @Param("limit") int limit,
+                                                  @Param("offset") long offset);
+
+    /** 刷题统计行 */
+    record PracticeStatRow(Long studentId, long practiceCount, long correctCount, long studyDays) {
+    }
+
+    /** 通用计数行（interviewCount / courseCount） */
+    record CountRow(Long studentId, long cnt) {
+    }
+}

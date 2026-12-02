@@ -54,12 +54,14 @@ public final class AppConstants {
     public static final long MAX_IMAGE_SIZE_BYTES = 5L * 1024 * 1024;
     public static final int MAX_IMAGE_DIMENSION = 1024;
 
-    // ---------- Excel 导入导出上限（04 §5.4/§5.5/§5.6） ----------
+    // ---------- Excel 导入导出上限（04 §5.4/§5.5/§5.6/§5.8） ----------
     public static final int COURSE_IMPORT_MAX_ROWS = 2000;
     public static final int QUESTION_IMPORT_MAX_ROWS = 500;
     public static final int INTERVIEW_QUESTION_IMPORT_MAX_ROWS = 500;
     public static final long EXCEL_MAX_FILE_SIZE_BYTES = 5L * 1024 * 1024;
     public static final int QUESTION_EXPORT_MAX_ROWS = 10000;
+    /** 同步导出单次上限（A-U08 学员导出；A-Q15/A-G03 同口径，04 §7.3） */
+    public static final int EXPORT_MAX_ROWS = 10000;
 
     // ---------- 时区（02 D17） ----------
     /** 展示层与配额日界时区 */
