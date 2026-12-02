@@ -46,8 +46,11 @@ watch([currentTitle, siteName], () => {
   document.title = currentTitle.value ? `${currentTitle.value} - ${siteName.value}` : siteName.value
 }, { immediate: true })
 
-/** 一级菜单（分组）默认全部展开；折叠/展开由 el-sub-menu 自带交互与动画 */
-const defaultOpeneds = menuGroups.map((group) => group.title)
+/** 一级菜单默认只展开当前激活页面所在的分组，其余折叠；手动折叠/展开仍由 el-sub-menu 自带交互 */
+const defaultOpeneds = computed(() => {
+  const group = visibleGroups.value.find((g) => g.items.some((item) => item.path === route.path))
+  return group ? [group.title] : []
+})
 
 /** 未读通知数（通知数据未接入前恒为 0，角标隐藏） */
 const noticeCount = ref(0)
