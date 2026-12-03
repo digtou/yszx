@@ -6,9 +6,7 @@ import com.yunshu.zhixue.modules.ai.AiProperties;
 import com.yunshu.zhixue.modules.ai.dto.GradeResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -39,6 +37,7 @@ public class ShortAnswerGrader {
             "the", "and", "for", "with", "that", "this", "from", "are", "was", "were");
 
     private final AiProperties properties;
+    private final AiChatClient chatClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
@@ -82,90 +81,9 @@ public class ShortAnswerGrader {
 
                 学员作答：%s""".formatted(content, reference, studentAnswer);
 
-        // base-url 含 anthropic → Anthropic Messages 协议；否则 OpenAI 兼容协议（02 D15 协议层解耦）
-        String text = properties.getBaseUrl().toLowerCase(Locale.ROOT).contains("anthropic")
-                ? callAnthropic(prompt)
-                : callOpenAi(prompt);
+        // 协议选择收敛到 AiChatClient（02 D15 协议层解耦）
+        String text = chatClient.chat(SYSTEM_PROMPT, prompt, properties.getTimeoutSeconds());
         return parseGradeJson(text);
-    }
-
-    /** OpenAI 兼容协议：POST {base}/chat/completions → choices[0].message.content */
-    private String callOpenAi(String prompt) throws Exception {
-        String endpoint = trimTrailingSlash(properties.getBaseUrl()) + "/chat/completions";
-        String body;
-        try {
-            var requestNode = objectMapper.createObjectNode();
-            requestNode.put("model", properties.getModel());
-            requestNode.put("temperature", 0.2);
-            var messages = requestNode.putArray("messages");
-            messages.addObject().put("role", "system").put("content", SYSTEM_PROMPT);
-            messages.addObject().put("role", "user").put("content", prompt);
-            body = objectMapper.writeValueAsString(requestNode);
-        } catch (Exception e) {
-            throw new IllegalStateException("构造批改请求失败", e);
-        }
-
-        String response = restClient().post()
-                .uri(endpoint)
-                .header("Authorization", "Bearer " + properties.getApiKey())
-                .header("Content-Type", "application/json")
-                .body(body)
-                .retrieve()
-                .body(String.class);
-        if (response == null || response.isBlank()) {
-            throw new IllegalStateException("大模型返回为空");
-        }
-        JsonNode root = objectMapper.readTree(response);
-        return root.path("choices").path(0).path("message").path("content").asText("");
-    }
-
-    /** Anthropic Messages 协议：POST {base}/v1/messages → content[0].text（base-url 含 anthropic 时启用） */
-    private String callAnthropic(String prompt) throws Exception {
-        String endpoint = trimTrailingSlash(properties.getBaseUrl()) + "/v1/messages";
-        String body;
-        try {
-            var requestNode = objectMapper.createObjectNode();
-            requestNode.put("model", properties.getModel());
-            requestNode.put("max_tokens", 1024);
-            requestNode.put("temperature", 0.2);
-            requestNode.put("system", SYSTEM_PROMPT);
-            requestNode.putArray("messages")
-                    .addObject().put("role", "user").put("content", prompt);
-            body = objectMapper.writeValueAsString(requestNode);
-        } catch (Exception e) {
-            throw new IllegalStateException("构造批改请求失败", e);
-        }
-
-        String response = restClient().post()
-                .uri(endpoint)
-                .header("x-api-key", properties.getApiKey())
-                .header("anthropic-version", "2023-06-01")
-                .header("Content-Type", "application/json")
-                .body(body)
-                .retrieve()
-                .body(String.class);
-        if (response == null || response.isBlank()) {
-            throw new IllegalStateException("大模型返回为空");
-        }
-        JsonNode root = objectMapper.readTree(response);
-        for (JsonNode block : root.path("content")) {
-            if ("text".equals(block.path("type").asText(""))) {
-                String text = block.path("text").asText("");
-                if (!text.isBlank()) {
-                    return text;
-                }
-            }
-        }
-        throw new IllegalStateException("大模型返回不含文本块: " + truncate(response, 120));
-    }
-
-    private RestClient restClient() {
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout((int) java.util.concurrent.TimeUnit.SECONDS
-                .toMillis(properties.getTimeoutSeconds()));
-        requestFactory.setReadTimeout((int) java.util.concurrent.TimeUnit.SECONDS
-                .toMillis(properties.getTimeoutSeconds()));
-        return RestClient.builder().requestFactory(requestFactory).build();
     }
 
     /** 从模型输出中稳健提取 JSON（容忍代码围栏与前后缀噪声），解析失败向上抛由调用方降级 */
@@ -278,10 +196,6 @@ public class ShortAnswerGrader {
             }
         }
         return segments;
-    }
-
-    private static String trimTrailingSlash(String url) {
-        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
     private static String truncate(String text, int max) {

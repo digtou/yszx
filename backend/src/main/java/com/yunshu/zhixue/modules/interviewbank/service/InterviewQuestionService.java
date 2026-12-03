@@ -7,6 +7,8 @@ import com.yunshu.zhixue.common.constant.AppConstants;
 import com.yunshu.zhixue.common.exception.BizException;
 import com.yunshu.zhixue.common.exception.ErrorCode;
 import com.yunshu.zhixue.common.response.PageResult;
+import com.yunshu.zhixue.modules.interviewbank.dto.InterviewQuestionBrief;
+import com.yunshu.zhixue.modules.interviewbank.dto.InterviewQuestionCandidate;
 import com.yunshu.zhixue.modules.interviewbank.dto.InterviewQuestionDetailResponse;
 import com.yunshu.zhixue.modules.interviewbank.dto.InterviewQuestionRow;
 import com.yunshu.zhixue.modules.interviewbank.dto.InterviewQuestionSaveRequest;
@@ -97,6 +99,53 @@ public class InterviewQuestionService {
                         q.getCreatedAt()))
                 .toList();
         return PageResult.of(rows, result.getTotal(), safePage, safeSize);
+    }
+
+    /**
+     * AI 面试出题抽取（04 §4.7 P-I02 规则②：已上架题按学科 + 难度随机抽取，经 Service 跨模块取数）。
+     *
+     * @param limit 最多返回条数（不足由调用方 AI 补生成）
+     */
+    public List<InterviewQuestionBrief> drawPublished(Long subjectId, Integer difficulty, int limit) {
+        if (limit <= 0) {
+            return List.of();
+        }
+        LambdaQueryWrapper<InterviewQuestion> wrapper = Wrappers.<InterviewQuestion>lambdaQuery()
+                .eq(InterviewQuestion::getSubjectId, subjectId)
+                .eq(InterviewQuestion::getDifficulty, difficulty)
+                .eq(InterviewQuestion::getStatus, STATUS_PUBLISHED)
+                .last("ORDER BY RAND() LIMIT " + limit);
+        return interviewQuestionMapper.selectList(wrapper).stream()
+                .map(q -> new InterviewQuestionBrief(q.getId(), q.getSubjectId(), q.getDifficulty(),
+                        q.getContent(), q.getReferenceAnswer()))
+                .toList();
+    }
+
+    /**
+     * 动态抽题候选清单（04 §4.7 P-I03 修订：按学科 + 难度返回全部已上架题 id + 题干，
+     * 供 AI 结合作答上下文选题；参考答案在选中后经 {@link #getPublished} 单独取）。
+     */
+    public List<InterviewQuestionCandidate> listCandidates(Long subjectId, Integer difficulty) {
+        LambdaQueryWrapper<InterviewQuestion> wrapper = Wrappers.<InterviewQuestion>lambdaQuery()
+                .select(InterviewQuestion::getId, InterviewQuestion::getContent)
+                .eq(InterviewQuestion::getSubjectId, subjectId)
+                .eq(InterviewQuestion::getDifficulty, difficulty)
+                .eq(InterviewQuestion::getStatus, STATUS_PUBLISHED)
+                .orderByAsc(InterviewQuestion::getId);
+        return interviewQuestionMapper.selectList(wrapper).stream()
+                .map(q -> new InterviewQuestionCandidate(q.getId(), q.getContent()))
+                .toList();
+    }
+
+    /** 取单道已上架题的完整信息（选题后取参考答案；不存在/不可见返回 empty） */
+    public java.util.Optional<InterviewQuestionBrief> getPublished(Long id) {
+        InterviewQuestion question = interviewQuestionMapper.selectById(id);
+        if (question == null || question.getStatus() != STATUS_PUBLISHED) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(new InterviewQuestionBrief(
+                question.getId(), question.getSubjectId(), question.getDifficulty(),
+                question.getContent(), question.getReferenceAnswer()));
     }
 
     /** 面试题详情（A-I02） */

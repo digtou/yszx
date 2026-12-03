@@ -56,7 +56,9 @@ instance.interceptors.response.use(
     const body = response.data as ApiResponse<unknown>
     if (body.code !== 0) {
       ElMessage.error(body.message || '请求失败')
-      return Promise.reject(new Error(body.message))
+      const err = new Error(body.message) as Error & { code?: number }
+      err.code = body.code
+      return Promise.reject(err)
     }
     // 直接返回 data 层
     return body.data as never
@@ -87,9 +89,18 @@ instance.interceptors.response.use(
       return Promise.reject(error)
     }
     ElMessage.error(body?.message || '网络异常，请稍后重试')
+    // 携带业务码（如 20008 会话过期 / 20010 AI 不可用），供调用方分支处理
+    if (body?.code) {
+      ;(error as { code?: number }).code = body.code
+    }
     return Promise.reject(error)
   },
 )
+
+/** 供非 axios 场景（如 SSE fetch）静默续期，返回是否刷新成功 */
+export function refreshAccessToken(): Promise<boolean> {
+  return refreshSession()
+}
 
 /** 统一请求方法：泛型 T 为 data 层类型 */
 export const request = {

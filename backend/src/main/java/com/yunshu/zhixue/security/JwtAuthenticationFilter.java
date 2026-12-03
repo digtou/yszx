@@ -12,6 +12,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -33,6 +34,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final StringRedisTemplate redisTemplate;
     private final AccountLoader accountLoader;
 
+    /**
+     * 认证上下文写入请求属性：SSE 等异步派发（P-I03）二次进入过滤链时，
+     * 本过滤器不重复执行，由 SecurityContextHolderFilter 按该属性重装上下文，
+     * 避免 async dispatch 阶段鉴权丢失（AccessDenied / 流中断）。
+     */
+    private final RequestAttributeSecurityContextRepository asyncContextRepository =
+            new RequestAttributeSecurityContextRepository();
+
     public JwtAuthenticationFilter(String aud, JwtTokenProvider tokenProvider,
                                    StringRedisTemplate redisTemplate, AccountLoader accountLoader) {
         this.aud = aud;
@@ -46,12 +55,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header != null && header.startsWith(SecurityConstants.BEARER_PREFIX)) {
-            authenticate(header.substring(SecurityConstants.BEARER_PREFIX.length()));
+            authenticate(header.substring(SecurityConstants.BEARER_PREFIX.length()), request, response);
         }
         filterChain.doFilter(request, response);
     }
 
-    private void authenticate(String token) {
+    private void authenticate(String token, HttpServletRequest request, HttpServletResponse response) {
         try {
             JwtTokenProvider.TokenPayload payload = tokenProvider.parse(token, aud, false);
             if (isBlacklisted(payload.jti())) {
@@ -69,6 +78,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(user, null, authorities);
             SecurityContextHolder.getContext().setAuthentication(authentication);
+            // 异步派发可重装：保存到请求属性（与 SecurityContextHolderFilter 默认仓库同键）
+            asyncContextRepository.saveContext(SecurityContextHolder.getContext(), request, response);
         } catch (JwtException | IllegalArgumentException e) {
             log.debug("JWT 校验失败 aud={} reason={}", aud, e.getMessage());
         }
