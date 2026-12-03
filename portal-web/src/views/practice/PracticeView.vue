@@ -11,6 +11,7 @@ import {
   type PracticeStartParams,
   type PracticeStartResult,
 } from '@/api/modules/practice'
+import { redoStart } from '@/api/modules/wrongBook'
 
 /**
  * 刷题练习页（需求 §3.5；04 §4.4 P-P01/P-P02）：
@@ -33,6 +34,8 @@ interface SessionState {
   results: (PracticeResultItem | null)[]
   currentIndex: number
   elapsed: number
+  /** 结束/返回的目标页（错题重做 → /wrong-book，缺省题库中心） */
+  entry?: string
 }
 
 const session = ref<SessionState | null>(null)
@@ -50,6 +53,19 @@ const showShortcuts = ref(false)
 const practiceId = ref(createPracticeId())
 let timerHandle: number | null = null
 let enteredAt = Date.now()
+
+/** 错题重做入口（04 §4.5 P-W03：/practice?redo=题目id,题目id…） */
+const redoIds = computed<number[]>(() => {
+  const raw = route.query.redo
+  if (typeof raw !== 'string' || !raw.trim()) return []
+  return raw
+    .split(',')
+    .map((s) => Number(s.trim()))
+    .filter((n) => Number.isInteger(n) && n > 0)
+})
+
+/** 错题重做组卷失败（如无待复习错题）时的空态 */
+const redoEmpty = ref(false)
 
 /** 前端生成的会话标识（P-P01 practiceId，服务端原样回传不校验） */
 function createPracticeId(): string {
@@ -171,12 +187,23 @@ async function prefetchForCount(): Promise<void> {
 }
 
 onMounted(() => {
-  const saved = loadSession()
-  if (saved) {
-    savedSession.value = saved
-    showContinue.value = true
+  // 错题重做入口优先（P-W03）：已有错题会话则提示续练，否则直接组卷（不出模式选择）
+  if (redoIds.value.length > 0) {
+    const saved = loadSession()
+    if (saved && saved.entry === '/wrong-book') {
+      savedSession.value = saved
+      showContinue.value = true
+    } else {
+      void startRedo()
+    }
   } else {
-    void prefetchForCount()
+    const saved = loadSession()
+    if (saved) {
+      savedSession.value = saved
+      showContinue.value = true
+    } else {
+      void prefetchForCount()
+    }
   }
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('beforeunload', persistOnLeave)
@@ -222,7 +249,7 @@ async function startWithMode(mode: 1 | 2): Promise<void> {
 
 function cancelPractice(): void {
   saveSession()
-  void router.push('/questions')
+  void router.push(session.value?.entry ?? '/questions')
 }
 
 function continueSaved(): void {
@@ -239,8 +266,45 @@ function continueSaved(): void {
 function restartSaved(): void {
   clearSession()
   session.value = null
+  if (redoIds.value.length > 0) {
+    // 错题重做入口：重新开始 = 重新组卷，不进入模式选择
+    redoEmpty.value = false
+    void startRedo()
+    return
+  }
   void prefetchForCount()
   ElMessage.info('已重新开始，请选择练习模式')
+}
+
+/** 错题重做组卷（P-W03）：按待复习错题顺序直接进入答题，mode=1 顺序 */
+async function startRedo(): Promise<void> {
+  try {
+    const result = await redoStart(redoIds.value)
+    session.value = {
+      practiceId: practiceId.value,
+      params: { source: 'wrong_redo' },
+      mode: 1,
+      title: result.title || '错题重做',
+      questions: result.questions,
+      answers: result.questions.map(() => null),
+      results: result.questions.map(() => null),
+      currentIndex: 0,
+      elapsed: 0,
+      entry: '/wrong-book',
+    }
+    analysisVisible.value = false
+    shortDraft.value = ''
+    enteredAt = Date.now()
+    startTimer()
+    saveSession()
+  } catch (e) {
+    if (String((e as Error)?.message ?? '').includes('待复习')) {
+      // 无待复习错题（20009）：页内空态 + 返回浏览（需求 §3.6）
+      redoEmpty.value = true
+    } else {
+      void router.replace('/wrong-book')
+    }
+  }
 }
 
 // ---------- 计时 ----------
@@ -395,33 +459,26 @@ async function nextQuestion(): Promise<void> {
   await goTo(i + 1)
 }
 
-/** 查看解析（未作答不可查；未批改先判分） */
-async function viewAnalysis(): Promise<void> {
+/** 客观题「提交答案」：判分并展示解析（2026-12-03 用户确认：替代「查看解析」按钮） */
+const showSubmit = computed(
+  () => !!session.value && !!current.value && !currentIsShort.value && !currentResult.value,
+)
+
+async function submitCurrent(): Promise<void> {
   const i = currentIndex.value
-  if (currentIsShort.value) {
-    if (answers.value[i] === null) {
-      ElMessage.warning('请先提交答案')
-      return
-    }
-    // 简答评分卡随结果常驻展示
+  if (!answers.value[i]) {
+    ElMessage.warning('请先选择答案')
     return
   }
-  if (answers.value[i] === null) {
-    ElMessage.warning('请先作答')
-    return
+  grading.value = true
+  try {
+    await submitIndices([i])
+    analysisVisible.value = true
+  } catch {
+    ElMessage.error('判分提交失败，请检查网络后重试')
+  } finally {
+    grading.value = false
   }
-  if (!results.value[i]) {
-    grading.value = true
-    try {
-      await submitIndices([i])
-    } catch {
-      ElMessage.error('判分提交失败，请检查网络后重试')
-      return
-    } finally {
-      grading.value = false
-    }
-  }
-  analysisVisible.value = true
 }
 
 // ---------- 结束练习 ----------
@@ -460,11 +517,12 @@ async function finishFlow(): Promise<void> {
       grading.value = false
     }
   }
+  const entry = session.value?.entry ?? '/questions'
   stopTimer()
   clearSession()
   session.value = null
   ElMessage.success('练习已结束！')
-  void router.push('/questions')
+  void router.push(entry)
 }
 
 // ---------- 展示辅助 ----------
@@ -551,6 +609,9 @@ function onKeydown(e: KeyboardEvent): void {
     e.preventDefault()
     if (currentIsShort.value && !currentResult.value) {
       void submitShort()
+    } else if (showSubmit.value && answers.value[currentIndex.value]) {
+      // Enter = 提交答案 / 下一题（需求 §3.5 快捷键）
+      void submitCurrent()
     } else {
       void nextQuestion()
     }
@@ -560,8 +621,25 @@ function onKeydown(e: KeyboardEvent): void {
 
 <template>
   <div class="practice-page" :class="{ idle: !session }">
+    <!-- ================= 错题重做入口态（P-W03：组卷中 / 无待复习错题） ================= -->
+    <div
+      v-if="!session && redoIds.length > 0 && !showContinue"
+      class="redo-entry"
+      :class="{ loading: !redoEmpty }"
+    >
+      <template v-if="redoEmpty">
+        <div class="redo-empty-icon">📭</div>
+        <p class="redo-empty-text">没有待复习的错题</p>
+        <el-button type="primary" @click="router.push('/wrong-book')">返回浏览</el-button>
+      </template>
+      <template v-else>
+        <div class="ai-spinner" />
+        <p class="redo-empty-text">正在组卷，准备错题重做…</p>
+      </template>
+    </div>
+
     <!-- ================= 模式选择（进入页面即弹出） ================= -->
-    <div v-if="!session" class="mode-picker-overlay">
+    <div v-else-if="!session" class="mode-picker-overlay">
       <div class="mode-picker">
         <div class="mode-picker-header">
           <div>
@@ -762,17 +840,22 @@ function onKeydown(e: KeyboardEvent): void {
           </div>
         </section>
 
-        <!-- 底部操作 -->
+        <!-- 底部操作：客观题先「提交答案」判分（原「查看解析」按钮已删除） -->
         <footer class="practice-footer">
           <el-button :disabled="currentIndex === 0 || grading" @click="prevQuestion">
             上一题
           </el-button>
           <div class="footer-right">
-            <el-button :disabled="grading || submittingShort" @click="viewAnalysis">
-              查看解析
+            <el-button
+              v-if="showSubmit"
+              type="primary"
+              :disabled="grading"
+              @click="submitCurrent"
+            >
+              提交答案
             </el-button>
             <el-button
-              type="primary"
+              :type="showSubmit ? undefined : 'primary'"
               :disabled="grading"
               @click="nextQuestion"
             >
@@ -804,6 +887,33 @@ function onKeydown(e: KeyboardEvent): void {
   min-height: calc(100vh - 60px);
   background: var(--bg-section);
   position: relative;
+}
+
+/* ================= 错题重做入口态 ================= */
+.redo-entry {
+  min-height: calc(100vh - 60px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: linear-gradient(135deg, rgb(102 126 234 / 8%), rgb(118 75 162 / 6%));
+}
+.redo-entry.loading {
+  cursor: progress;
+}
+.redo-empty-icon {
+  font-size: 48px;
+}
+.redo-entry .ai-spinner {
+  width: 36px;
+  height: 36px;
+  border-width: 4px;
+}
+.redo-empty-text {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-secondary);
 }
 
 /* ================= 模式选择 ================= */

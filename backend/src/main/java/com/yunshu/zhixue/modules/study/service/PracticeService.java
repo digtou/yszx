@@ -221,6 +221,16 @@ public class PracticeService {
         return "综合练习";
     }
 
+    /**
+     * 组卷响应组装（P-P01 与 P-W03 错题重做共用口径）：
+     * 题目卡裁掉答案/解析/正误，practiceId 缺省回传 null（错题重做由前端自行持有会话标识）。
+     */
+    public PracticeStartResponse buildStartResponse(String practiceId, String title,
+                                                    List<PracticeQuestionData> questions) {
+        return new PracticeStartResponse(practiceId, title,
+                questions.stream().map(this::toCard).toList());
+    }
+
     /** 题目卡：裁掉答案/解析/正误；判断题 options 固定为空数组（前端按正确/错误渲染） */
     private PracticeStartResponse.QuestionCard toCard(PracticeQuestionData data) {
         List<PracticeStartResponse.OptionItem> options = isJudge(data)

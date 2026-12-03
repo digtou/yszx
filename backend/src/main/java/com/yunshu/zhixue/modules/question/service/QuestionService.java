@@ -362,12 +362,16 @@ public class QuestionService {
         return new PortalQuestionDetail(
                 data.id(), data.type(), data.difficulty(), data.content(),
                 data.subjectName(), data.stageName(), splitTags(data.tags()), options,
-                assembleDisplayAnswer(data), data.analysis(),
+                displayAnswer(data), data.analysis(),
                 questionMapper.countWrongBook(studentId, id) > 0);
     }
 
-    /** 详情页正确答案展示值（口径同 P-W02 correctAnswer / P-P02 判分展示） */
-    private String assembleDisplayAnswer(PracticeQuestionData data) {
+    /**
+     * 正确答案展示值（口径同 P-W02 correctAnswer / P-P02 判分展示）：
+     * 单选=正确项标识 / 多选=标识集合 / 判断·简答=answer 通道原文。
+     * 供题库详情与错题本（study 模块）复用（02 §3.2 经 Service 取数）。
+     */
+    public String displayAnswer(PracticeQuestionData data) {
         if (data.type() != null && data.type() == TYPE_SINGLE) {
             return data.options().stream()
                     .filter(PracticeQuestionData.OptionData::correct)
