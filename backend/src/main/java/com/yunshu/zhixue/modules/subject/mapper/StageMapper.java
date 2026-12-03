@@ -30,6 +30,16 @@ public interface StageMapper extends BaseMapper<Stage> {
     @Select("SELECT COUNT(*) FROM question WHERE stage_id = #{stageId} AND delete_flag = 0")
     long countQuestionsByStage(@Param("stageId") Long stageId);
 
+    /** 各学科启用阶段数（P-B01 学科栏阶段数量徽标） */
+    @Select("SELECT subject_id AS subjectId, COUNT(*) AS cnt FROM stage " +
+            "WHERE delete_flag = 0 AND status = 1 GROUP BY subject_id")
+    List<StageCount> countEnabledStagesGroupBySubject();
+
+    /** 各阶段已上架题目数（P-B02 阶段行「共 N 题」） */
+    @Select("SELECT stage_id AS stageId, COUNT(*) AS cnt FROM question " +
+            "WHERE delete_flag = 0 AND status = 1 GROUP BY stage_id")
+    List<StageCount> countPublishedQuestionsGroupByStage();
+
     /** 分组计数结果 */
     record StageCount(Long stageId, long cnt) {
     }

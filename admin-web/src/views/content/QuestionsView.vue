@@ -143,8 +143,35 @@ function handleSizeChange(size: number): void {
   loadAll()
 }
 
-function handleSelectionChange(selection: QuestionRow[]): void {
-  selectedIds.value = selection.map((row) => row.id)
+/** 卡片勾选切换（卡片行列表替代表格后，选中态由维护的 id 集合驱动） */
+function toggleSelect(id: number, checked: boolean): void {
+  const set = new Set(selectedIds.value)
+  if (checked) set.add(id)
+  else set.delete(id)
+  selectedIds.value = Array.from(set)
+}
+
+/** 全选/取消本页（替代原表头复选框） */
+function toggleSelectAllPage(checked: boolean): void {
+  const set = new Set(selectedIds.value)
+  for (const row of rows.value) {
+    if (checked) set.add(row.id)
+    else set.delete(row.id)
+  }
+  selectedIds.value = Array.from(set)
+}
+
+const allPageSelected = computed(
+  () => rows.value.length > 0 && rows.value.every((r) => selectedIds.value.includes(r.id)),
+)
+
+/** el-checkbox @change 回调（模板内联标注类型受限，收敛到具名函数） */
+function onCardSelect(id: number, val: string | number | boolean): void {
+  toggleSelect(id, val === true)
+}
+
+function onToggleAllPage(val: string | number | boolean): void {
+  toggleSelectAllPage(val === true)
 }
 
 // ---------- 新增 / 编辑 ----------
@@ -544,6 +571,13 @@ onMounted(loadAll)
     <!-- 批量操作 + 表格 -->
     <el-card shadow="never">
       <div class="batch-bar">
+        <el-checkbox
+          :model-value="allPageSelected"
+          :disabled="rows.length === 0"
+          @change="onToggleAllPage"
+        >
+          全选本页
+        </el-checkbox>
         <span class="batch-info">已选择 <b>{{ selectedIds.length }}</b> 项</span>
         <el-button v-permission="'question:edit'" :disabled="!selectedIds.length" @click="handleBatchStatus('on')">
           <el-icon><Top /></el-icon>批量上架
@@ -556,90 +590,94 @@ onMounted(loadAll)
         </el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" @selection-change="handleSelectionChange" empty-text="没有找到匹配的题目">
-        <el-table-column type="selection" width="48" />
-        <el-table-column label="ID" width="70" align="center">
-          <template #default="{ row }">{{ row.id }}</template>
-        </el-table-column>
-        <el-table-column label="题目" min-width="260">
-          <template #default="{ row }">
-            <span class="content-text">{{ contentPreview(row.content) }}</span>
+      <!-- 卡片行列表（参考学员端题库中心的白色圆角卡风格） -->
+      <div v-loading="loading" class="question-cards">
+        <el-empty v-if="!loading && rows.length === 0" description="没有找到匹配的题目" />
+        <div
+          v-for="row in rows"
+          :key="row.id"
+          class="question-card"
+          :class="{ selected: selectedIds.includes(row.id) }"
+        >
+          <el-checkbox
+            :model-value="selectedIds.includes(row.id)"
+            @change="onCardSelect(row.id, $event)"
+          />
+          <div class="question-card-main">
+            <div class="q-head">
+              <span class="q-id">#{{ row.id }}</span>
+              <span class="q-content" :title="row.content">{{ contentPreview(row.content) }}</span>
+            </div>
+            <div class="q-sub">
+              <span class="q-badge q-type">{{ typeLabel(row.type) }}</span>
+              <span class="q-badge" :class="`q-diff-${row.difficulty}`">
+                {{ difficultyLabel(row.difficulty) }}
+              </span>
+              <el-tag :type="statusTagType(row.status)" size="small" effect="light">
+                {{ statusLabel(row.status) }}
+              </el-tag>
+              <span class="stage-text" :title="`${row.subjectName} · ${row.stageName}`">
+                📁 {{ row.subjectName }} · {{ row.stageName }}
+              </span>
+            </div>
             <div v-if="row.rejectReason" class="reject-reason">驳回原因：{{ row.rejectReason }}</div>
-          </template>
-        </el-table-column>
-        <el-table-column label="阶段" width="150">
-          <template #default="{ row }">
-            <span class="stage-text">{{ row.subjectName }}·{{ row.stageName }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="题型" width="80" align="center">
-          <template #default="{ row }">{{ typeLabel(row.type) }}</template>
-        </el-table-column>
-        <el-table-column label="难度" width="80" align="center">
-          <template #default="{ row }">{{ difficultyLabel(row.difficulty) }}</template>
-        </el-table-column>
-        <el-table-column label="状态" width="90" align="center">
-          <template #default="{ row }">
-            <el-tag :type="statusTagType(row.status)" size="small" effect="light">
-              {{ statusLabel(row.status) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="创建时间" width="160">
-          <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="290" fixed="right">
-          <template #default="{ row }">
-            <!-- 待审核：审核通过/不通过/编辑/删除 -->
-            <template v-if="row.status === 3">
-              <el-button v-permission="'question:audit'" link type="success" @click="openAudit(row, true)">
-                <el-icon><CircleCheck /></el-icon>通过
-              </el-button>
-              <el-button v-permission="'question:audit'" link type="danger" @click="openAudit(row, false)">
-                <el-icon><CircleClose /></el-icon>不通过
-              </el-button>
-              <el-button v-permission="'question:edit'" link type="primary" @click="openEdit(row)">
-                <el-icon><EditPen /></el-icon>编辑
-              </el-button>
-              <el-button v-permission="'question:delete'" link type="danger" @click="handleDelete(row)">
-                <el-icon><Delete /></el-icon>删除
-              </el-button>
-            </template>
-            <!-- 已上架：下架 -->
-            <template v-else-if="row.status === 1">
-              <el-button v-permission="'question:edit'" link type="warning" @click="handleOffline(row)">
-                <el-icon><Bottom /></el-icon>下架
-              </el-button>
-            </template>
-            <!-- 已下架：上架（→待审核）/编辑/删除 -->
-            <template v-else-if="row.status === 2">
-              <el-button v-permission="'question:edit'" link type="success" @click="handleOnline(row)">
-                <el-icon><Top /></el-icon>上架
-              </el-button>
-              <el-button v-permission="'question:edit'" link type="primary" @click="openEdit(row)">
-                <el-icon><EditPen /></el-icon>编辑
-              </el-button>
-              <el-button v-permission="'question:delete'" link type="danger" @click="handleDelete(row)">
-                <el-icon><Delete /></el-icon>删除
-              </el-button>
-            </template>
-            <!-- 已驳回：重新提交/编辑/删除 -->
-            <template v-else-if="row.status === 5">
-              <el-button v-permission="'question:edit'" link type="primary" @click="handleResubmit(row)">
-                <el-icon><RefreshRight /></el-icon>重新提交
-              </el-button>
-              <el-button v-permission="'question:edit'" link type="warning" @click="openEdit(row)">
-                <el-icon><EditPen /></el-icon>编辑
-              </el-button>
-              <el-button v-permission="'question:delete'" link type="danger" @click="handleDelete(row)">
-                <el-icon><Delete /></el-icon>删除
-              </el-button>
-            </template>
-            <!-- 详情入口始终可看 -->
-            <el-button link type="info" @click="openDetail(row)"><el-icon><View /></el-icon>详情</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+            <div class="q-foot">
+              <span class="q-date">{{ formatDateTime(row.createdAt) }}</span>
+              <div class="q-actions">
+                <!-- 待审核：审核通过/不通过/编辑/删除 -->
+                <template v-if="row.status === 3">
+                  <el-button v-permission="'question:audit'" link type="success" @click="openAudit(row, true)">
+                    <el-icon><CircleCheck /></el-icon>通过
+                  </el-button>
+                  <el-button v-permission="'question:audit'" link type="danger" @click="openAudit(row, false)">
+                    <el-icon><CircleClose /></el-icon>不通过
+                  </el-button>
+                  <el-button v-permission="'question:edit'" link type="primary" @click="openEdit(row)">
+                    <el-icon><EditPen /></el-icon>编辑
+                  </el-button>
+                  <el-button v-permission="'question:delete'" link type="danger" @click="handleDelete(row)">
+                    <el-icon><Delete /></el-icon>删除
+                  </el-button>
+                </template>
+                <!-- 已上架：下架 -->
+                <template v-else-if="row.status === 1">
+                  <el-button v-permission="'question:edit'" link type="warning" @click="handleOffline(row)">
+                    <el-icon><Bottom /></el-icon>下架
+                  </el-button>
+                </template>
+                <!-- 已下架：上架（→待审核）/编辑/删除 -->
+                <template v-else-if="row.status === 2">
+                  <el-button v-permission="'question:edit'" link type="success" @click="handleOnline(row)">
+                    <el-icon><Top /></el-icon>上架
+                  </el-button>
+                  <el-button v-permission="'question:edit'" link type="primary" @click="openEdit(row)">
+                    <el-icon><EditPen /></el-icon>编辑
+                  </el-button>
+                  <el-button v-permission="'question:delete'" link type="danger" @click="handleDelete(row)">
+                    <el-icon><Delete /></el-icon>删除
+                  </el-button>
+                </template>
+                <!-- 已驳回：重新提交/编辑/删除 -->
+                <template v-else-if="row.status === 5">
+                  <el-button v-permission="'question:edit'" link type="primary" @click="handleResubmit(row)">
+                    <el-icon><RefreshRight /></el-icon>重新提交
+                  </el-button>
+                  <el-button v-permission="'question:edit'" link type="warning" @click="openEdit(row)">
+                    <el-icon><EditPen /></el-icon>编辑
+                  </el-button>
+                  <el-button v-permission="'question:delete'" link type="danger" @click="handleDelete(row)">
+                    <el-icon><Delete /></el-icon>删除
+                  </el-button>
+                </template>
+                <!-- 详情入口始终可看 -->
+                <el-button link type="info" @click="openDetail(row)">
+                  <el-icon><View /></el-icon>详情
+                </el-button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <el-pagination
         class="pager"
@@ -981,18 +1019,129 @@ onMounted(loadAll)
   color: var(--color-primary);
 }
 
-/* ---------- 表格 ---------- */
-.content-text {
-  line-height: 1.5;
+/* ---------- 题目卡片行列表（参考学员端题库中心卡片风格） ---------- */
+.question-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 220px;
 }
-.reject-reason {
+.question-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 16px 20px;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.question-card:hover {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+}
+.question-card.selected {
+  border-color: var(--color-primary);
+  background: rgba(102, 126, 234, 0.03);
+}
+.question-card :deep(.el-checkbox) {
+  margin-top: 2px;
+}
+.question-card-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.q-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.q-id {
+  flex-shrink: 0;
   font-size: 12px;
-  color: var(--el-color-danger);
-  margin-top: 4px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.q-content {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.q-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.q-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.q-type {
+  background: rgba(102, 126, 234, 0.1);
+  color: var(--color-primary);
+}
+.q-diff-1 {
+  background: rgba(103, 194, 58, 0.14);
+  color: #67c23a;
+}
+.q-diff-2 {
+  background: rgba(230, 162, 60, 0.14);
+  color: #e6a23c;
+}
+.q-diff-3 {
+  background: rgba(245, 108, 108, 0.12);
+  color: #f56c6c;
 }
 .stage-text {
   font-size: 12px;
   color: var(--text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reject-reason {
+  font-size: 12px;
+  color: var(--el-color-danger);
+}
+.q-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-color);
+}
+.q-date {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.q-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  flex-wrap: wrap;
 }
 .pager {
   margin-top: 16px;

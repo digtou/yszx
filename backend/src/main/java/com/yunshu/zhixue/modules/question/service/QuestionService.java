@@ -11,6 +11,9 @@ import com.yunshu.zhixue.modules.question.dto.AuditRequest;
 import com.yunshu.zhixue.modules.question.dto.BatchIdsRequest;
 import com.yunshu.zhixue.modules.question.dto.BatchStatusRequest;
 import com.yunshu.zhixue.modules.question.dto.BatchStatusResponse;
+import com.yunshu.zhixue.modules.question.dto.PracticeQuestionData;
+import com.yunshu.zhixue.modules.question.dto.PortalQuestionDetail;
+import com.yunshu.zhixue.modules.question.dto.PortalQuestionListItem;
 import com.yunshu.zhixue.modules.question.dto.QuestionDetailResponse;
 import com.yunshu.zhixue.modules.question.dto.QuestionRow;
 import com.yunshu.zhixue.modules.question.dto.QuestionSaveRequest;
@@ -255,6 +258,144 @@ public class QuestionService {
                 .eq(Question::getId, id)
                 .set(Question::getStatus, STATUS_PENDING)
                 .set(Question::getRejectReason, null));
+    }
+
+    // ---------- 练习取数（供 study 模块 P-P01/P-P02，02 §3.2 经 Service + DTO） ----------
+
+    /** 练习候选池（P-P01 组卷）：可见口径同 P-B03，按 id 升序返回全量匹配（调用方负责打乱与截取） */
+    public List<PracticeQuestionData> queryPracticePool(Long subjectId, Long stageId,
+                                                        Integer type, Integer difficulty) {
+        return assemble(questionMapper.selectPracticePool(null, subjectId, stageId, type, difficulty));
+    }
+
+    /** 单题可见查询（P-P01 source=question）：不可见返回 null（调用方转 10003） */
+    public PracticeQuestionData getVisible(Long questionId) {
+        List<PracticeQuestionData> list = listVisibleByIds(List.of(questionId));
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    /** 按 id 批量取可见题目（P-P02 判分 / 错题重做）：不可见的 id 直接缺失，由调用方判定 10003 */
+    public List<PracticeQuestionData> listVisibleByIds(java.util.Collection<Long> questionIds) {
+        if (questionIds == null || questionIds.isEmpty()) {
+            return List.of();
+        }
+        return assemble(questionMapper.selectPracticePool(new ArrayList<>(questionIds),
+                null, null, null, null));
+    }
+
+    /** 池行 + 批量选项 → 练习题目数据（选项保持 SQL 的 sort_order 升序，剔除已删除行） */
+    private List<PracticeQuestionData> assemble(List<QuestionMapper.PracticePoolRow> rows) {
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        List<Long> ids = rows.stream().map(QuestionMapper.PracticePoolRow::id).toList();
+        Map<Long, List<PracticeQuestionData.OptionData>> optionsByQuestion = new HashMap<>();
+        for (QuestionOption option : questionOptionMapper.selectAnyByQuestionIds(ids)) {
+            if (option.getDeleteFlag() != null && option.getDeleteFlag() == 1) {
+                continue;
+            }
+            optionsByQuestion.computeIfAbsent(option.getQuestionId(), k -> new ArrayList<>())
+                    .add(new PracticeQuestionData.OptionData(
+                            option.getOptionKey(), option.getOptionText(),
+                            option.getIsCorrect() != null && option.getIsCorrect() == 1));
+        }
+        return rows.stream()
+                .map(row -> new PracticeQuestionData(
+                        row.id(), row.stageId(), row.subjectId(), row.stageName(), row.subjectName(),
+                        row.type(), row.difficulty(), row.content(), row.answer(), row.analysis(),
+                        row.tags(), optionsByQuestion.getOrDefault(row.id(), List.of())))
+                .toList();
+    }
+
+    // ---------- 题库浏览（04 §4.3 P-B03/P-B04，公开） ----------
+
+    /** P-B03 题目列表：分页 + 四类筛选 + 关键词（题干/标签），不含选项与答案（D4-2） */
+    public PageResult<PortalQuestionListItem> portalList(Long subjectId, Long stageId, Integer type,
+                                                         Integer difficulty, String keyword,
+                                                         Long page, Long pageSize) {
+        long safePage = page == null || page < 1 ? AppConstants.DEFAULT_PAGE : page;
+        long safeSize = pageSize == null || pageSize < 1 ? AppConstants.DEFAULT_PAGE_SIZE
+                : Math.min(pageSize, AppConstants.MAX_PAGE_SIZE);
+        String safeKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
+
+        Page<QuestionMapper.PortalQuestionRow> result = questionMapper.selectPortalQuestionPage(
+                new Page<>(safePage, safeSize), subjectId, stageId, type, difficulty, safeKeyword);
+        if (result.getRecords().isEmpty()) {
+            return PageResult.of(List.of(), result.getTotal(), safePage, safeSize);
+        }
+
+        List<Long> ids = result.getRecords().stream().map(QuestionMapper.PortalQuestionRow::id).toList();
+        Map<Long, QuestionMapper.PracticeCountRow> stats = new HashMap<>();
+        for (QuestionMapper.PracticeCountRow row : questionMapper.countPracticeByQuestionIds(ids)) {
+            stats.put(row.questionId(), row);
+        }
+        List<PortalQuestionListItem> list = result.getRecords().stream()
+                .map(row -> {
+                    QuestionMapper.PracticeCountRow stat = stats.getOrDefault(row.id(),
+                            new QuestionMapper.PracticeCountRow(row.id(), 0, 0));
+                    int accuracy = stat.doneCount() == 0 ? 0
+                            : (int) Math.round(stat.correctCount() * 100.0 / stat.doneCount());
+                    return new PortalQuestionListItem(
+                            row.id(), row.type(), row.difficulty(), row.content(),
+                            row.subjectName(), row.stageName(), splitTags(row.tags()),
+                            stat.doneCount(), accuracy);
+                })
+                .toList();
+        return PageResult.of(list, result.getTotal(), safePage, safeSize);
+    }
+
+    /** P-B04 题目详情：公开可访问；studentId 为 null（匿名）时仅返回题干 + 选项 */
+    public PortalQuestionDetail portalDetail(Long id, Long studentId) {
+        PracticeQuestionData data = getVisible(id);
+        if (data == null) {
+            throw BizException.of(ErrorCode.NOT_FOUND, "题目不存在或已下架");
+        }
+        List<PortalQuestionDetail.OptionItem> options = data.options().stream()
+                .map(o -> new PortalQuestionDetail.OptionItem(o.key(), o.text()))
+                .toList();
+        if (studentId == null) {
+            return new PortalQuestionDetail(
+                    data.id(), data.type(), data.difficulty(), data.content(),
+                    data.subjectName(), data.stageName(), splitTags(data.tags()), options,
+                    null, null, null);
+        }
+        return new PortalQuestionDetail(
+                data.id(), data.type(), data.difficulty(), data.content(),
+                data.subjectName(), data.stageName(), splitTags(data.tags()), options,
+                assembleDisplayAnswer(data), data.analysis(),
+                questionMapper.countWrongBook(studentId, id) > 0);
+    }
+
+    /** 详情页正确答案展示值（口径同 P-W02 correctAnswer / P-P02 判分展示） */
+    private String assembleDisplayAnswer(PracticeQuestionData data) {
+        if (data.type() != null && data.type() == TYPE_SINGLE) {
+            return data.options().stream()
+                    .filter(PracticeQuestionData.OptionData::correct)
+                    .map(PracticeQuestionData.OptionData::key)
+                    .findFirst()
+                    .orElse(null);
+        }
+        if (data.type() != null && data.type() == TYPE_MULTI) {
+            String joined = data.options().stream()
+                    .filter(PracticeQuestionData.OptionData::correct)
+                    .map(PracticeQuestionData.OptionData::key)
+                    .sorted()
+                    .collect(java.util.stream.Collectors.joining(","));
+            return joined.isEmpty() ? null : joined;
+        }
+        // 判断/简答走 answer 通道原文
+        return data.answer();
+    }
+
+    /** 标签原文（逗号分隔）→ 数组（§2.6 tags 多值口径） */
+    private static List<String> splitTags(String tags) {
+        if (tags == null || tags.isBlank()) {
+            return List.of();
+        }
+        return java.util.Arrays.stream(tags.split("[,，、;；]"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
 
     // ---------- 内部工具 ----------

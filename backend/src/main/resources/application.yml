@@ -79,6 +79,12 @@ app:
     public-url-prefix: /files
   # 内置超级管理员初始密码（部署期由初始化器写入 BCrypt，明文不入库，04 Q9）
   default-password: ${APP_DEFAULT_PASSWORD:}
+  # 大模型接入（02 D15 OpenAI 兼容协议；任一为空即未配置，简答批改降级关键词判分）
+  ai:
+    base-url: ${APP_AI_BASE_URL:}
+    model: ${APP_AI_MODEL:}
+    api-key: ${APP_AI_API_KEY:}
+    timeout-seconds: ${APP_AI_TIMEOUT_SECONDS:30}
 
 # ---------- 接口文档（D21） ----------
 springdoc:

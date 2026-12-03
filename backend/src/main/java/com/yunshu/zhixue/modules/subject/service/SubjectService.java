@@ -3,6 +3,8 @@ package com.yunshu.zhixue.modules.subject.service;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.yunshu.zhixue.common.exception.BizException;
 import com.yunshu.zhixue.common.exception.ErrorCode;
+import com.yunshu.zhixue.modules.subject.dto.PortalStageItem;
+import com.yunshu.zhixue.modules.subject.dto.PortalSubjectItem;
 import com.yunshu.zhixue.modules.subject.dto.SortRequest;
 import com.yunshu.zhixue.modules.subject.dto.SubjectCardResponse;
 import com.yunshu.zhixue.modules.subject.dto.SubjectSaveRequest;
@@ -39,6 +41,39 @@ public class SubjectService {
         return subjectMapper.selectList(Wrappers.<Subject>lambdaQuery()
                         .orderByAsc(Subject::getSortOrder).orderByAsc(Subject::getId)).stream()
                 .map(s -> new com.yunshu.zhixue.modules.subject.dto.SubjectDictItem(s.getId(), s.getName(), s.getIcon()))
+                .toList();
+    }
+
+    /** P-B01 学科列表（公开）：全部未删除学科按 sortOrder 升序，附启用阶段数 */
+    public List<PortalSubjectItem> listPortalSubjects() {
+        Map<Long, Long> stageCounts = new HashMap<>();
+        for (StageMapper.StageCount count : stageMapper.countEnabledStagesGroupBySubject()) {
+            stageCounts.put(count.stageId(), count.cnt());
+        }
+        return subjectMapper.selectList(Wrappers.<Subject>lambdaQuery()
+                        .orderByAsc(Subject::getSortOrder).orderByAsc(Subject::getId)).stream()
+                .map(s -> new PortalSubjectItem(s.getId(), s.getName(), s.getIcon(),
+                        s.getDescription(),
+                        stageCounts.getOrDefault(s.getId(), 0L), s.getSortOrder()))
+                .toList();
+    }
+
+    /** P-B02 阶段列表（公开）：学科下的启用阶段按 sortOrder 升序，附已上架题目数 */
+    public List<PortalStageItem> listPortalStages(Long subjectId) {
+        boolean exists = subjectMapper.selectById(subjectId) != null;
+        if (!exists) {
+            throw BizException.of(ErrorCode.NOT_FOUND, "学科不存在");
+        }
+        Map<Long, Long> questionCounts = new HashMap<>();
+        for (StageMapper.StageCount count : stageMapper.countPublishedQuestionsGroupByStage()) {
+            questionCounts.put(count.stageId(), count.cnt());
+        }
+        return stageMapper.selectList(Wrappers.<Stage>lambdaQuery()
+                        .eq(Stage::getSubjectId, subjectId)
+                        .eq(Stage::getStatus, 1)
+                        .orderByAsc(Stage::getSortOrder).orderByAsc(Stage::getId)).stream()
+                .map(st -> new PortalStageItem(st.getId(), st.getName(), st.getIcon(),
+                        questionCounts.getOrDefault(st.getId(), 0L), st.getSortOrder()))
                 .toList();
     }
 
