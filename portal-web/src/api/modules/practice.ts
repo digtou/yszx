@@ -18,8 +18,8 @@ export interface PracticeStartParams {
   difficulty?: number
   /** 题量 1~50（缺省 50） */
   count?: number
-  /** 1 顺序 / 2 随机 */
-  mode?: 1 | 2
+  /** 1 顺序 / 2 随机 / 3 考试（限时交卷统一判分） */
+  mode?: 1 | 2 | 3
   /** 前端生成的会话标识，服务端原样回传 */
   practiceId?: string
 }
@@ -88,6 +88,11 @@ export const startPractice = (params: PracticeStartParams) =>
 export const submitPractice = (
   practiceId: string,
   answers: PracticeAnswerInput[],
-  mode?: 1 | 2,
+  mode?: 1 | 2 | 3,
 ) =>
-  request.post<PracticeSubmitResult>(`/practice/${practiceId}/submit`, { answers, mode })
+  // 批量交卷可能含多道简答（AI 批改逐题耗时）→ 超时放宽到 180s
+  request.post<PracticeSubmitResult>(
+    `/practice/${practiceId}/submit`,
+    { answers, mode },
+    { timeout: 180_000 },
+  )

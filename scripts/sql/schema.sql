@@ -276,7 +276,7 @@ CREATE TABLE `practice_record` (
   `id`               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
   `student_id`       BIGINT UNSIGNED NOT NULL                COMMENT '学员 → student.id',
   `question_id`      BIGINT UNSIGNED NOT NULL                COMMENT '题目 → question.id',
-  `mode`             TINYINT         NOT NULL DEFAULT 1      COMMENT '练习模式：1 顺序 / 2 随机',
+  `mode`             TINYINT         NOT NULL DEFAULT 1      COMMENT '练习模式：1 顺序 / 2 随机 / 3 考试（限时交卷统一判分）',
   `is_correct`       TINYINT         NOT NULL DEFAULT 0      COMMENT '是否答对：1 对 / 0 错',
   `duration_seconds` INT             NULL                    COMMENT '该题作答时长（秒）',
   `practiced_at`     DATETIME        NOT NULL                COMMENT '作答时间（UTC）',

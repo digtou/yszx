@@ -216,12 +216,17 @@ function removeOption(index: number): void {
   form.options.splice(index, 1)
 }
 
-/** 单选：勾选一个正确项时清掉其他 */
-function markCorrect(index: number): void {
+/**
+ * 勾选/取消正确选项：单选互斥（勾选一个即清掉其余，可取消勾选）；
+ * 多选独立开关（此前多选分支缺失导致无法勾选，Q-修复）。
+ */
+function toggleCorrect(index: number, value: boolean): void {
   if (form.type === 1) {
     form.options.forEach((opt, i) => {
-      opt.correct = i === index
+      opt.correct = i === index ? value : false
     })
+  } else {
+    form.options[index].correct = value
   }
 }
 
@@ -735,9 +740,9 @@ onMounted(loadAll)
               <el-input v-model="opt.text" :placeholder="`选项 ${String.fromCharCode(65 + index)}`" maxlength="500" />
               <el-checkbox
                 :model-value="opt.correct"
-                @change="markCorrect(index)"
+                @update:model-value="(v: boolean) => toggleCorrect(index, v)"
               >
-                {{ form.type === 1 ? '正确' : '正确' }}
+                正确
               </el-checkbox>
               <el-button
                 v-if="form.options.length > 2"
@@ -1198,9 +1203,12 @@ onMounted(loadAll)
   overflow: auto;
 }
 .audit-choice {
+  /* 上架（通过）与驳回收在同一排 */
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
 }
 .audit-reason {
   width: 100%;

@@ -336,16 +336,14 @@ onMounted(async () => {
           </el-tag>
         </div>
 
-        <div class="route-course-tag">📚 共 {{ route.courseCount }} 门B站课程</div>
-
         <div class="route-stats">
           <div class="route-stat">
             <div class="stat-num">{{ route.courseCount }}</div>
-            <div class="stat-cap">课程数</div>
+            <div class="stat-cap">门课程</div>
           </div>
           <div class="route-stat">
             <div class="stat-num">{{ formatDuration(route.totalDurationMinutes) }}</div>
-            <div class="stat-cap">总计时长</div>
+            <div class="stat-cap">总时长</div>
           </div>
           <div class="route-stat">
             <el-switch
@@ -357,6 +355,7 @@ onMounted(async () => {
               inline-prompt
               @change="toggleStatus(route)"
             />
+            <div class="stat-cap">状态</div>
           </div>
         </div>
 
@@ -680,33 +679,42 @@ onMounted(async () => {
   margin-top: 4px;
 }
 
-/* ---------- 卡片网格 ---------- */
+/* ---------- 卡片网格（优化版：数据条 + 等高 + 底部操作栏） ---------- */
 .route-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
   gap: 16px;
   min-height: 200px;
+  align-items: stretch;
 }
 .route-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  border-radius: 10px;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.route-card:hover {
+  transform: translateY(-2px);
 }
 .route-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 8px;
 }
 .route-title {
   display: flex;
   gap: 10px;
   align-items: flex-start;
+  min-width: 0;
 }
 .route-icon {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
-  background: var(--bg-hover);
+  background: linear-gradient(135deg, #eef5ff, #e3edff);
+  border: 1px solid #dce8fb;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -716,6 +724,8 @@ onMounted(async () => {
 .route-name {
   font-size: 16px;
   font-weight: 600;
+  line-height: 1.4;
+  color: #303133;
 }
 .route-tags {
   display: flex;
@@ -723,61 +733,85 @@ onMounted(async () => {
   margin-top: 6px;
   flex-wrap: wrap;
 }
-.route-course-tag {
-  font-size: 12px;
-  color: var(--text-secondary);
-}
+
+/* 数据条：三等分 + 分隔线 */
 .route-stats {
-  display: flex;
-  align-items: center;
-  gap: 22px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #f7f9fc;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
 }
 .route-stat {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px 6px;
+  border-left: 1px solid var(--border-color);
+}
+.route-stat:first-child {
+  border-left: none;
 }
 .stat-num {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
-  color: var(--color-primary);
+  color: #303133;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
 }
 .stat-cap {
   font-size: 12px;
-  color: var(--text-secondary);
+  color: #909399;
 }
 .route-desc {
   font-size: 13px;
   color: var(--text-secondary);
-  line-height: 1.6;
-  min-height: 40px;
+  line-height: 1.65;
+  min-height: 42px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .course-preview-title {
   font-size: 12px;
-  color: var(--text-secondary);
-  border-top: 1px solid var(--border-color);
-  padding-top: 8px;
+  font-weight: 600;
+  color: #909399;
+  letter-spacing: 0.04em;
+  border-top: 1px dashed var(--border-color);
+  padding-top: 10px;
 }
 .course-preview {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
 .preview-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
+  gap: 10px;
+  font-size: 12.5px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  transition: background 0.15s ease;
+}
+.preview-item:hover {
+  background: #f5f7fa;
 }
 .preview-order {
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
   background: var(--color-primary);
   color: #fff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 11px;
+  font-weight: 600;
   flex-shrink: 0;
 }
 .preview-name {
@@ -789,12 +823,14 @@ onMounted(async () => {
   color: var(--text-primary);
 }
 .preview-duration {
-  color: var(--text-secondary);
+  color: #909399;
   flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 .preview-more {
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--color-primary);
+  padding: 4px 8px 0;
 }
 .course-preview-empty {
   font-size: 12px;
@@ -802,10 +838,12 @@ onMounted(async () => {
   padding: 6px 0;
 }
 .route-actions {
+  margin-top: auto;
   display: flex;
-  gap: 4px;
+  gap: 6px;
+  flex-wrap: wrap;
   border-top: 1px solid var(--border-color);
-  padding-top: 8px;
+  padding-top: 10px;
 }
 .form-tip {
   font-size: 12px;

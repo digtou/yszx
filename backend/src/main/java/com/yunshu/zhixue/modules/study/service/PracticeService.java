@@ -19,7 +19,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -64,6 +65,8 @@ public class PracticeService {
     private final PracticeRecordMapper practiceRecordMapper;
     private final WrongQuestionMapper wrongQuestionMapper;
     private final ShortAnswerGrader shortAnswerGrader;
+    /** P-P02 落库短事务（判分在事务外，落库+死锁重试） */
+    private final PlatformTransactionManager transactionManager;
 
     /** P-P01 开始练习：组卷并返回题目卡（无服务端状态，practiceId 原样回传） */
     public PracticeStartResponse start(Long studentId, PracticeStartRequest request) {
@@ -115,8 +118,14 @@ public class PracticeService {
         return new PracticeStartResponse(request.practiceId(), title, cards);
     }
 
-    /** P-P02 提交作答：客观题代码判分 + 简答 AI 批改，逐题落库并维护错题本 */
-    @Transactional
+    /**
+     * P-P02 提交作答：客观题代码判分 + 简答 AI 批改，逐题落库并维护错题本。
+     *
+     * <p>两阶段（2026-12-04 交卷死锁修复）：判分（含简答 AI 批改，耗时可达数十秒）在
+     * **事务外**完成，不持有任何数据库锁；落库走短事务，遇死锁自动重试一次——
+     * 原实现把 AI 批改包在 @Transactional 内，批量交卷时长事务持锁与并发写
+     * wrong_question 互锁，导致 500「Deadlock found」。
+     */
     public PracticeSubmitResponse submit(Long studentId, PracticeSubmitRequest request) {
         int mode = normalizeMode(request.mode());
         List<PracticeSubmitRequest.AnswerItem> answers = request.answers();
@@ -142,7 +151,7 @@ public class PracticeService {
                 throw BizException.of(ErrorCode.NOT_FOUND, "题目不存在或已下架，需重新开始练习");
             }
         }
-        // 简答批改前置校验：缺参考答案确实无法批改 → 20010（先于任何写库，整体回滚无副作用）
+        // 简答批改前置校验：缺参考答案确实无法批改 → 20010（先于任何写库，无副作用）
         for (PracticeSubmitRequest.AnswerItem item : answers) {
             PracticeQuestionData data = dataById.get(item.questionId());
             if (isShort(data) && isBlank(data.answer())) {
@@ -151,29 +160,69 @@ public class PracticeService {
             }
         }
 
+        // 阶段1：判分（事务外，AI 批改不持锁）
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
-        List<PracticeSubmitResponse.ResultItem> results = new ArrayList<>(answers.size());
+        List<GradedAnswer> graded = new ArrayList<>(answers.size());
         for (PracticeSubmitRequest.AnswerItem item : answers) {
             PracticeQuestionData data = dataById.get(item.questionId());
-            Judgement judgement = judge(data, item.answer());
+            graded.add(new GradedAnswer(data, item, judge(data, item.answer())));
+        }
 
+        // 阶段2：短事务落库，死锁自动重试一次
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        for (int attempt = 0; ; attempt++) {
+            try {
+                return tx.execute(status -> persistSubmission(studentId, mode, graded, now));
+            } catch (RuntimeException e) {
+                if (attempt == 0 && isDeadlock(e)) {
+                    log.warn("P-P02 落库死锁，自动重试一次：{}", e.getMessage());
+                    continue;
+                }
+                throw e;
+            }
+        }
+    }
+
+    /** 落库（须在事务内调用）：practice_record 逐题插入 + 错题本维护 */
+    private PracticeSubmitResponse persistSubmission(Long studentId, int mode,
+                                                     List<GradedAnswer> graded, LocalDateTime now) {
+        List<PracticeSubmitResponse.ResultItem> results = new ArrayList<>(graded.size());
+        for (GradedAnswer g : graded) {
             PracticeRecord record = new PracticeRecord();
             record.setStudentId(studentId);
-            record.setQuestionId(data.id());
+            record.setQuestionId(g.data().id());
             record.setMode(mode);
-            record.setIsCorrect(judgement.isCorrect() ? 1 : 0);
-            record.setDurationSeconds(item.durationSeconds());
+            record.setIsCorrect(g.judgement().isCorrect() ? 1 : 0);
+            record.setDurationSeconds(g.item().durationSeconds());
             record.setPracticedAt(now);
             practiceRecordMapper.insert(record);
 
-            upsertWrongQuestion(studentId, data.id(), item.answer(), judgement.isCorrect(), now);
+            upsertWrongQuestion(studentId, g.data().id(), g.item().answer(),
+                    g.judgement().isCorrect(), now);
 
             results.add(new PracticeSubmitResponse.ResultItem(
-                    data.id(), data.type(), judgement.isCorrect(), judgement.score(),
-                    judgement.displayAnswer(), data.analysis(),
-                    judgement.aiFeedback(), judgement.degraded()));
+                    g.data().id(), g.data().type(), g.judgement().isCorrect(), g.judgement().score(),
+                    g.judgement().displayAnswer(), g.data().analysis(),
+                    g.judgement().aiFeedback(), g.judgement().degraded()));
         }
         return new PracticeSubmitResponse(results);
+    }
+
+    /** 判分阶段中间结果 */
+    private record GradedAnswer(PracticeQuestionData data,
+                                PracticeSubmitRequest.AnswerItem item,
+                                Judgement judgement) {
+    }
+
+    /** MySQL 死锁识别（供短事务重试） */
+    private boolean isDeadlock(Throwable e) {
+        for (Throwable t = e; t != null; t = (t.getCause() == t ? null : t.getCause())) {
+            String msg = t.getMessage();
+            if (msg != null && msg.contains("Deadlock found")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ---------- 组卷 ----------
@@ -201,10 +250,10 @@ public class PracticeService {
         return takeSample(ordered, count, mode);
     }
 
-    /** 顺序取前 count；随机模式先打乱全池再截取（mode 由 P-P01 下发即服务端决定题序） */
+    /** 顺序取前 count；随机/考试模式先打乱全池再截取（mode 由 P-P01 下发即服务端决定题序） */
     private List<PracticeQuestionData> takeSample(List<PracticeQuestionData> pool, int count, int mode) {
         List<PracticeQuestionData> copy = new ArrayList<>(pool);
-        if (mode == 2) {
+        if (mode != 1) {
             Collections.shuffle(copy);
         }
         return copy.size() <= count ? copy : new ArrayList<>(copy.subList(0, count));
@@ -397,8 +446,8 @@ public class PracticeService {
         if (mode == null) {
             return 1;
         }
-        if (mode != 1 && mode != 2) {
-            throw BizException.of(ErrorCode.PARAM_INVALID, "mode 取值为 1 或 2");
+        if (mode != 1 && mode != 2 && mode != 3) {
+            throw BizException.of(ErrorCode.PARAM_INVALID, "mode 取值为 1、2 或 3");
         }
         return mode;
     }

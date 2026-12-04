@@ -32,20 +32,20 @@ const displayStats = reactive({
   goodRate: 0,
 })
 
-/** 快速开始（原型文案与跳转） */
+/** 快速开始（原型文案与跳转；顺序已确认：规划路线 → 随机刷题 → 继续上次 → AI面试） */
 const quickStarts = [
-  { icon: '🎲', title: '随机练习10题', desc: '随机抽取题目，检验知识储备', cls: 'qs-random', to: '/practice?mode=random' },
-  { icon: '🤖', title: '开始AI面试', desc: 'AI面试官模拟真实面试场景', cls: 'qs-ai', to: '/interview/config' },
-  { icon: '▶️', title: '继续上次学习', desc: '回到上次练习的位置继续刷题', cls: 'qs-continue', to: '/practice?continue=true' },
   { icon: '🗺️', title: '规划学习路线', desc: '根据方向定制专属学习路径', cls: 'qs-route', to: '/routes' },
+  { icon: '🎲', title: '随机练习10题', desc: '随机抽取题目，检验知识储备', cls: 'qs-random', to: '/practice?mode=random' },
+  { icon: '▶️', title: '继续上次学习', desc: '回到上次练习的位置继续刷题', cls: 'qs-continue', to: '/practice?continue=true' },
+  { icon: '🤖', title: '开始AI面试', desc: 'AI面试官模拟真实面试场景', cls: 'qs-ai', to: '/interview/config' },
 ]
 
-/** 核心功能（原型文案与跳转） */
+/** 核心功能（原型文案与跳转；顺序已确认：学习路线 → 题库 → 练习 → AI面试） */
 const features = [
-  { icon: '📚', title: '海量题库', desc: '覆盖Java、Python、前端、数据库等主流技术栈，持续更新', to: '/questions' },
-  { icon: '🤖', title: 'AI模拟面试', desc: '真实模拟面试场景，AI面试官实时评分点评', to: '/interview/config' },
-  { icon: '✏️', title: '刷题练习', desc: '顺序刷题、随机刷题、模拟考试，多种模式', to: '/practice' },
   { icon: '🗺️', title: '学习路线', desc: '9大学科方向，精选B站核心课程，从入门到就业体系化学习', to: '/routes' },
+  { icon: '📚', title: '海量题库', desc: '覆盖Java、Python、前端、数据库等主流技术栈，持续更新', to: '/questions' },
+  { icon: '✏️', title: '刷题练习', desc: '顺序刷题、随机刷题、模拟考试，多种模式', to: '/practice' },
+  { icon: '🤖', title: 'AI模拟面试', desc: '真实模拟面试场景，AI面试官实时评分点评', to: '/interview/config' },
 ]
 
 const aiFeatures = [
@@ -65,6 +65,16 @@ function stageColor(index: number): string {
 function stageChar(name: string): string {
   return name ? name.charAt(0) : '📚'
 }
+
+// ---------- 热门阶段折叠：默认展示前 3 排（桌面 4 列 = 12 个），点按展开 ----------
+const HOT_COLLAPSE_COUNT = 12
+const hotExpanded = ref(false)
+const visibleHotStages = computed(() =>
+  hotExpanded.value ? hotStages.value : hotStages.value.slice(0, HOT_COLLAPSE_COUNT),
+)
+const hiddenHotCount = computed(() =>
+  Math.max(0, hotStages.value.length - HOT_COLLAPSE_COUNT),
+)
 
 // ---------- 近 7 天柱状图 ----------
 const trendMax = computed(() => {
@@ -263,7 +273,7 @@ onMounted(async () => {
         </div>
         <div v-if="hotStages.length" class="category-grid">
           <div
-            v-for="(item, index) in hotStages"
+            v-for="(item, index) in visibleHotStages"
             :key="item.stageId"
             class="category-card"
             @click="router.push('/questions')"
@@ -280,7 +290,15 @@ onMounted(async () => {
             </div>
           </div>
         </div>
-        <div v-else class="hot-empty">阶段整理中，敬请期待</div>
+        <button
+          v-if="hotStages.length > HOT_COLLAPSE_COUNT"
+          type="button"
+          class="hot-fold"
+          @click="hotExpanded = !hotExpanded"
+        >
+          {{ hotExpanded ? '▴ 收起热门阶段' : `▾ 展开其余 ${hiddenHotCount} 个阶段` }}
+        </button>
+        <div v-if="!hotStages.length" class="hot-empty">阶段整理中，敬请期待</div>
       </div>
     </section>
 
@@ -857,6 +875,25 @@ onMounted(async () => {
   padding: 40px 0;
   font-size: 14px;
   letter-spacing: 0.1em;
+}
+/* 热门阶段折叠/展开切换条 */
+.hot-fold {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 13px;
+  border: 1px dashed var(--border-color);
+  border-radius: 2px;
+  background: var(--bg-primary);
+  color: var(--color-primary);
+  font-size: 13.5px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.hot-fold:hover {
+  border-color: var(--color-primary);
+  background: var(--bg-hover);
 }
 
 /* ==================== AI 面试介绍：墨色专题页 ==================== */

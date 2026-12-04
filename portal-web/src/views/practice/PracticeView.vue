@@ -27,7 +27,7 @@ const SESSION_KEY = 'yszx_practice_session'
 interface SessionState {
   practiceId: string
   params: PracticeStartParams
-  mode: 1 | 2
+  mode: 1 | 2 | 3
   title: string
   questions: PracticeQuestionCard[]
   answers: (string | null)[]
@@ -36,6 +36,9 @@ interface SessionState {
   elapsed: number
   /** 结束/返回的目标页（错题重做 → /wrong-book，缺省题库中心） */
   entry?: string
+  /** 考试模式（mode=3）：总时长秒数与交卷标记 */
+  examDuration?: number
+  examDone?: boolean
 }
 
 const session = ref<SessionState | null>(null)
@@ -89,10 +92,12 @@ const progressPercent = computed(() => {
 })
 
 const timerText = computed(() => {
-  const elapsed = session.value?.elapsed ?? 0
-  const hh = String(Math.floor(elapsed / 3600)).padStart(2, '0')
-  const mm = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0')
-  const ss = String(elapsed % 60).padStart(2, '0')
+  const s = session.value
+  // 考试模式：交卷前显示倒计时，交卷后显示实际用时；常规模式显示已用时
+  const secs = isExam.value && !isExamDone.value ? examRemaining.value : (s?.elapsed ?? 0)
+  const hh = String(Math.floor(secs / 3600)).padStart(2, '0')
+  const mm = String(Math.floor((secs % 3600) / 60)).padStart(2, '0')
+  const ss = String(secs % 60).padStart(2, '0')
   return `${hh}:${mm}:${ss}`
 })
 
@@ -111,6 +116,45 @@ const shortDraft = ref('')
 const prefetchCount = computed(() => prefetch.value?.questions.length ?? null)
 
 const TYPE_LABELS: Record<number, string> = { 1: '单选题', 2: '多选题', 3: '判断题', 4: '简答题' }
+
+/** 考试模式总时长：30 分钟，到时自动交卷 */
+const EXAM_DURATION = 30 * 60
+
+/** 题量自选档位（模式弹窗，10/20/50；候选不足按实际数量出卷，P-P01） */
+const COUNT_OPTIONS = [10, 20, 50] as const
+const selectedCount = ref(10)
+/** 本次实际抽题数展示值（不超过候选池大小） */
+const effectiveCount = computed(() =>
+  prefetchCount.value !== null
+    ? Math.min(selectedCount.value, prefetchCount.value)
+    : selectedCount.value,
+)
+
+// ---------- 考试模式状态 ----------
+const isExam = computed(() => session.value?.mode === 3)
+const isExamDone = computed(() => !!session.value?.examDone)
+const examSummaryVisible = ref(false)
+let examSubmitting = false
+
+const examRemaining = computed(() => {
+  const s = session.value
+  if (!s?.examDuration) return 0
+  return Math.max(0, s.examDuration - s.elapsed)
+})
+
+const examStats = computed(() => {
+  const total = questions.value.length
+  const correct = results.value.filter((r) => r?.isCorrect).length
+  const answered = answers.value.filter((a) => a !== null && a !== '').length
+  const used = session.value?.elapsed ?? 0
+  return {
+    total,
+    correct,
+    answered,
+    used,
+    score: total > 0 ? Math.round((correct / total) * 100) : 0,
+  }
+})
 
 // ---------- 作用域参数（题库中心经 query 下发，缺省为综合练习） ----------
 
@@ -201,6 +245,9 @@ onMounted(() => {
     if (saved) {
       savedSession.value = saved
       showContinue.value = true
+    } else if (route.query.mode === 'random') {
+      // 首页「随机练习10题」直达：随机模式抽 10 道（候选不足按实际数量，P-P01）
+      void startWithMode(2, 10)
     } else {
       void prefetchForCount()
     }
@@ -221,20 +268,24 @@ function persistOnLeave(): void {
 
 // ---------- 模式选择与开始 ----------
 
-async function startWithMode(mode: 1 | 2): Promise<void> {
+async function startWithMode(mode: 1 | 2 | 3, countOverride?: number): Promise<void> {
   try {
     const params: PracticeStartParams = { ...scopeParams(), mode, practiceId: practiceId.value }
+    // 题量：显式 countOverride（首页直达）> 作用域 query count > 弹窗自选档位
+    if (!params.count) params.count = selectedCount.value
+    if (countOverride && countOverride > 0) params.count = countOverride
     const result = await startPractice(params)
     session.value = {
       practiceId: result.practiceId || practiceId.value,
       params,
       mode,
-      title: result.title,
+      title: mode === 3 ? `考试 · ${result.title}` : result.title,
       questions: result.questions,
       answers: result.questions.map(() => null),
       results: result.questions.map(() => null),
       currentIndex: 0,
       elapsed: 0,
+      ...(mode === 3 ? { examDuration: EXAM_DURATION, examDone: false } : {}),
     }
     analysisVisible.value = false
     shortDraft.value = ''
@@ -261,6 +312,14 @@ function continueSaved(): void {
   shortDraft.value = answers.value[currentIndex.value] ?? ''
   enteredAt = Date.now()
   startTimer()
+  // 考试恢复：已交卷 → 直接出成绩；到时未交卷 → 自动交卷
+  if (isExam.value) {
+    if (isExamDone.value) {
+      examSummaryVisible.value = true
+    } else if (examRemaining.value <= 0) {
+      void examSubmit(true)
+    }
+  }
 }
 
 function restartSaved(): void {
@@ -315,6 +374,10 @@ function startTimer(): void {
     if (!session.value) return
     session.value.elapsed += 1
     if (session.value.elapsed % 5 === 0) saveSession()
+    // 考试到时：自动交卷
+    if (isExam.value && !isExamDone.value && examRemaining.value <= 0) {
+      void examSubmit(true)
+    }
   }, 1000)
 }
 
@@ -359,8 +422,9 @@ async function submitIndices(indices: number[]): Promise<void> {
   saveSession()
 }
 
-/** 离开当前题前：已答未批改先提交判分（服务端重判，防前端伪造） */
+/** 离开当前题前：已答未批改先提交判分（服务端重判，防前端伪造）；考试模式交卷前不判分 */
 async function gradeCurrentIfPending(): Promise<boolean> {
+  if (isExam.value) return true
   const i = currentIndex.value
   if (answers.value[i] === null || results.value[i]) return true
   grading.value = true
@@ -395,7 +459,7 @@ function selectOption(key: string): void {
   saveSession()
 }
 
-/** 简答提交（P-P02 同步 AI 批改，前端以评分中动画承接） */
+/** 简答提交（P-P02 同步 AI 批改，前端以评分中动画承接）；考试模式仅记录、交卷后统一批改 */
 async function submitShort(): Promise<void> {
   const i = currentIndex.value
   const s = session.value
@@ -406,6 +470,11 @@ async function submitShort(): Promise<void> {
     return
   }
   s.answers[i] = text
+  if (isExam.value) {
+    saveSession()
+    ElMessage.success('已记录本题作答，交卷后统一批改')
+    return
+  }
   submittingShort.value = true
   try {
     await submitIndices([i])
@@ -459,9 +528,14 @@ async function nextQuestion(): Promise<void> {
   await goTo(i + 1)
 }
 
-/** 客观题「提交答案」：判分并展示解析（2026-12-03 用户确认：替代「查看解析」按钮） */
+/** 客观题「提交答案」：判分并展示解析（2026-12-03 用户确认：替代「查看解析」按钮）；考试模式不逐题判分 */
 const showSubmit = computed(
-  () => !!session.value && !!current.value && !currentIsShort.value && !currentResult.value,
+  () =>
+    !!session.value &&
+    !!current.value &&
+    !currentIsShort.value &&
+    !currentResult.value &&
+    !isExam.value,
 )
 
 async function submitCurrent(): Promise<void> {
@@ -481,10 +555,14 @@ async function submitCurrent(): Promise<void> {
   }
 }
 
-// ---------- 结束练习 ----------
+// ---------- 结束练习 / 考试交卷 ----------
 
 async function finishFlow(): Promise<void> {
   if (grading.value || submittingShort.value) return
+  if (isExam.value) {
+    await examSubmit(false)
+    return
+  }
   // 存在未提交的简答题：提示并自动跳到该题（不弹确认）
   const unsubmittedShort = questions.value.findIndex(
     (q, i) => q.type === 4 && answers.value[i] === null,
@@ -522,6 +600,52 @@ async function finishFlow(): Promise<void> {
   clearSession()
   session.value = null
   ElMessage.success('练习已结束！')
+  void router.push(entry)
+}
+
+/** 考试交卷：允许未作答；已答未判分题目一次性提交判分，出成绩（auto=到时自动交卷） */
+async function examSubmit(auto: boolean): Promise<void> {
+  const s = session.value
+  if (!s || examSubmitting || s.examDone || grading.value) return
+  if (!auto) {
+    const unanswered = answers.value.filter((a) => a === null || a === '').length
+    try {
+      await ElMessageBox.confirm(
+        unanswered > 0 ? `还有 ${unanswered} 道题未作答，确定交卷吗？` : '确定交卷吗？',
+        '考试交卷',
+        { type: 'warning', confirmButtonText: '交卷', cancelButtonText: '继续答题' },
+      )
+    } catch {
+      return
+    }
+  } else {
+    ElMessage.warning('考试时间到，已自动交卷')
+  }
+  examSubmitting = true
+  grading.value = true
+  try {
+    const pending = pendingIndices()
+    if (pending.length > 0) await submitIndices(pending)
+    s.examDone = true
+    examSummaryVisible.value = true
+    stopTimer()
+    saveSession()
+    if (!auto) ElMessage.success('已交卷，成绩已生成')
+  } catch {
+    ElMessage.error('交卷失败，请检查网络后重试')
+  } finally {
+    grading.value = false
+    examSubmitting = false
+  }
+}
+
+/** 考试成绩页 → 返回题库 */
+function examExit(): void {
+  const entry = session.value?.entry ?? '/questions'
+  stopTimer()
+  clearSession()
+  session.value = null
+  examSummaryVisible.value = false
   void router.push(entry)
 }
 
@@ -645,11 +769,30 @@ function onKeydown(e: KeyboardEvent): void {
           <div>
             <div class="mode-picker-title">选择练习模式</div>
             <div class="mode-picker-subtitle">
-              <template v-if="prefetchCount !== null">共 <strong>{{ prefetchCount }}</strong> 道题</template>
-              <template v-else>选定模式后开始组卷</template>
+              <template v-if="prefetchCount !== null">
+                共 <strong>{{ prefetchCount }}</strong> 道题 · 本次抽取 <strong>{{ effectiveCount }}</strong> 道
+              </template>
+              <template v-else>本次抽取 <strong>{{ effectiveCount }}</strong> 道题</template>
             </div>
           </div>
           <button class="mode-close" type="button" title="取消，返回题库" @click="cancelPractice">✕</button>
+        </div>
+        <!-- 题量自选：10 / 20 / 50 -->
+        <div class="count-select">
+          <span class="count-label">题目数量</span>
+          <div class="count-options">
+            <button
+              v-for="c in COUNT_OPTIONS"
+              :key="c"
+              type="button"
+              class="count-chip"
+              :class="{ active: selectedCount === c }"
+              :disabled="prefetchCount !== null && c > prefetchCount && c !== 10"
+              @click="selectedCount = c"
+            >
+              {{ c }} 道
+            </button>
+          </div>
         </div>
         <div class="mode-picker-body">
           <button class="mode-card" type="button" @click="startWithMode(1)">
@@ -661,6 +804,11 @@ function onKeydown(e: KeyboardEvent): void {
             <span class="mode-card-icon">🔀</span>
             <span class="mode-card-name">随机练习</span>
             <span class="mode-card-desc">打乱题目顺序作答</span>
+          </button>
+          <button class="mode-card mode-card-exam" type="button" @click="startWithMode(3)">
+            <span class="mode-card-icon">🎯</span>
+            <span class="mode-card-name">考试模式</span>
+            <span class="mode-card-desc">30分钟限时，交卷后统一判分</span>
           </button>
         </div>
       </div>
@@ -688,8 +836,9 @@ function onKeydown(e: KeyboardEvent): void {
           <span class="progress-text">{{ currentIndex + 1 }}/{{ questions.length }}</span>
         </div>
 
-        <div class="timer-box">
+        <div class="timer-box" :class="{ exam: isExam, done: isExamDone }">
           <span>⏱️</span>
+          <span class="timer-label">{{ isExam ? (isExamDone ? '已用' : '剩余') : '已用' }}</span>
           <span class="timer-time">{{ timerText }}</span>
         </div>
 
@@ -708,20 +857,34 @@ function onKeydown(e: KeyboardEvent): void {
         </div>
 
         <div class="side-footer">
+          <template v-if="isExam && isExamDone">
+            <el-button class="finish-btn" type="primary" @click="examExit">返回题库</el-button>
+          </template>
           <el-button
+            v-else
             class="finish-btn"
             type="primary"
             :disabled="grading || submittingShort"
             @click="finishFlow"
           >
-            结束练习
+            {{ isExam ? '交 卷' : '结束练习' }}
           </el-button>
         </div>
       </aside>
 
       <!-- 右侧答题区 -->
       <main class="answer-area">
-        <div v-if="grading" class="grading-mask">判分中…</div>
+        <!-- 判分弹窗（装饰化：居中卡片 + 转环 + 说明） -->
+        <div v-if="grading" class="grading-mask">
+          <div class="grading-card">
+            <div class="grading-spinner ai-spinner"></div>
+            <div class="grading-title">
+              {{ isExam && !isExamDone ? '正在交卷，统一判分中…' : '正在判分…' }}
+            </div>
+            <div class="grading-sub">客观题即时校验 · 简答由 AI 批改，请稍候</div>
+            <div class="grading-bar"><span></span></div>
+          </div>
+        </div>
 
         <!-- 题目卡片 -->
         <section class="question-card">
@@ -771,7 +934,7 @@ function onKeydown(e: KeyboardEvent): void {
               :loading="submittingShort"
               @click="submitShort"
             >
-              提交答案
+              {{ isExam ? '确认作答' : '提交答案' }}
             </el-button>
           </div>
 
@@ -864,6 +1027,40 @@ function onKeydown(e: KeyboardEvent): void {
           </div>
         </footer>
       </main>
+
+      <!-- 考试成绩（交卷后展示；关闭后可逐题查看解析，错题按规则入错题本） -->
+      <div v-if="isExam && isExamDone && examSummaryVisible" class="exam-summary-overlay">
+        <div class="exam-summary">
+          <div class="exam-summary-kicker">EXAM REPORT</div>
+          <div class="exam-summary-title">考试成绩</div>
+          <div class="exam-score">
+            {{ examStats.score }}<span class="exam-score-unit">分</span>
+          </div>
+          <div class="exam-summary-grid">
+            <div class="exam-stat">
+              <b>{{ examStats.correct }}</b>
+              <span>答对题数</span>
+            </div>
+            <div class="exam-stat">
+              <b>{{ examStats.total }}</b>
+              <span>总题数</span>
+            </div>
+            <div class="exam-stat">
+              <b>{{ examStats.answered }}</b>
+              <span>已作答</span>
+            </div>
+            <div class="exam-stat">
+              <b>{{ timerText }}</b>
+              <span>用时</span>
+            </div>
+          </div>
+          <div class="exam-summary-actions">
+            <el-button @click="examSummaryVisible = false">查看解析</el-button>
+            <el-button type="primary" @click="examExit">返回题库</el-button>
+          </div>
+          <p class="exam-summary-tip">关闭本页可逐题回顾答题卡与解析，错题将自动进入错题本</p>
+        </div>
+      </div>
     </div>
 
     <!-- 键盘快捷键 -->
@@ -968,10 +1165,51 @@ function onKeydown(e: KeyboardEvent): void {
 .mode-close:hover {
   color: var(--danger);
 }
+/* 题量自选（10/20/50） */
+.count-select {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: -8px 0 18px;
+}
+.count-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  letter-spacing: 0.12em;
+}
+.count-options {
+  display: flex;
+  gap: 8px;
+}
+.count-chip {
+  padding: 7px 22px;
+  border: 1px solid var(--border-color);
+  border-radius: 2px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.count-chip:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.count-chip.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+  font-weight: 600;
+}
+.count-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .mode-picker-body {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
 }
 .mode-card {
   display: flex;
@@ -1002,6 +1240,124 @@ function onKeydown(e: KeyboardEvent): void {
   font-size: 12px;
   color: var(--text-secondary);
 }
+/* 考试模式卡：朱砂描边突出 */
+.mode-card-exam {
+  border-color: rgb(191 59 34 / 45%);
+}
+.mode-card-exam:hover {
+  border-color: var(--color-primary);
+}
+.mode-card-exam .mode-card-name {
+  color: var(--color-primary);
+}
+
+/* 计时器标签（考试=倒计时） */
+.timer-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  letter-spacing: 0.08em;
+}
+.timer-box.exam .timer-time {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.timer-box.exam:not(.done) .timer-time {
+  animation: exam-pulse 1s ease-in-out infinite;
+}
+@keyframes exam-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ================= 考试成绩 ================= */
+.exam-summary-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgb(23 21 15 / 45%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(3px);
+}
+.exam-summary {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-top: 4px solid var(--color-primary);
+  border-radius: 4px;
+  padding: 36px 44px;
+  width: min(460px, 92%);
+  text-align: center;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.25);
+  animation: exam-rise 0.35s ease;
+}
+@keyframes exam-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.exam-summary-kicker {
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.exam-summary-title {
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 22px;
+  font-weight: 700;
+  margin: 8px 0 4px;
+}
+.exam-score {
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 64px;
+  font-weight: 700;
+  color: var(--color-primary);
+  line-height: 1.2;
+  margin: 8px 0 18px;
+}
+.exam-score-unit {
+  font-size: 20px;
+  margin-left: 4px;
+}
+.exam-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 20px;
+}
+.exam-stat b {
+  display: block;
+  font-size: 18px;
+  font-family: var(--font-display, Georgia, serif);
+}
+.exam-stat span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.exam-summary-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+.exam-summary-tip {
+  margin: 16px 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
 
 .continue-toast {
   position: absolute;
@@ -1026,6 +1382,7 @@ function onKeydown(e: KeyboardEvent): void {
 
 /* ================= 答题布局 ================= */
 .practice-layout {
+  position: relative;
   display: flex;
   min-height: calc(100vh - 60px);
 }
@@ -1153,18 +1510,71 @@ function onKeydown(e: KeyboardEvent): void {
   min-width: 0;
   position: relative;
 }
+/* 判分弹窗：全遮罩 + 居中装饰卡片 */
 .grading-mask {
   position: absolute;
   inset: 0;
-  background: rgb(255 255 255 / 55%);
-  z-index: 5;
+  background: rgb(23 21 15 / 45%);
+  z-index: 40;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding-top: 120px;
-  font-size: 14px;
-  color: var(--color-primary);
-  font-weight: 600;
+  backdrop-filter: blur(3px);
+}
+.grading-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-top: 4px solid var(--color-primary);
+  border-radius: 4px;
+  padding: 36px 48px;
+  min-width: 300px;
+  text-align: center;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.28);
+  animation: exam-rise 0.3s ease;
+}
+.grading-spinner {
+  width: 46px !important;
+  height: 46px !important;
+  border-width: 5px !important;
+  border-color: rgb(191 59 34 / 20%) !important;
+  border-top-color: var(--color-primary) !important;
+  margin: 0 auto;
+}
+.grading-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 18px;
+  letter-spacing: 0.04em;
+}
+.grading-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 8px;
+  letter-spacing: 0.04em;
+}
+.grading-bar {
+  height: 4px;
+  background: var(--bg-section);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 18px;
+}
+.grading-bar span {
+  display: block;
+  height: 100%;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
+  border-radius: 2px;
+  animation: grading-slide 1.2s ease-in-out infinite;
+}
+@keyframes grading-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
 }
 
 .question-card,
