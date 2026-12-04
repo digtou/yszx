@@ -126,4 +126,71 @@ public interface StatsMapper {
     /** 通用计数行（interviewCount / courseCount） */
     record CountRow(Long studentId, long cnt) {
     }
+
+    // ==================== 管理端数据看板（04 §5.2 A-D01~A-D04） ====================
+
+    /**
+     * A-D01 看板统计卡：4 项累计总数 + 近 7 天新增（上海日界 [startDay, 今天]）。
+     * startDay = 今天 - 6；面试次数取 created_at（仅完成会话落库，≈完成时间，D16）。
+     */
+    @Select("SELECT " +
+            "(SELECT COUNT(*) FROM subject WHERE delete_flag = 0) AS subjectCount, " +
+            "(SELECT COUNT(*) FROM subject WHERE delete_flag = 0 " +
+            " AND DATE(DATE_ADD(created_at, INTERVAL 8 HOUR)) >= #{startDay}) AS subjectTrend, " +
+            "(SELECT COUNT(*) FROM question WHERE delete_flag = 0) AS questionCount, " +
+            "(SELECT COUNT(*) FROM question WHERE delete_flag = 0 " +
+            " AND DATE(DATE_ADD(created_at, INTERVAL 8 HOUR)) >= #{startDay}) AS questionTrend, " +
+            "(SELECT COUNT(*) FROM student WHERE delete_flag = 0) AS userCount, " +
+            "(SELECT COUNT(*) FROM student WHERE delete_flag = 0 " +
+            " AND DATE(DATE_ADD(created_at, INTERVAL 8 HOUR)) >= #{startDay}) AS userTrend, " +
+            "(SELECT COUNT(*) FROM interview_record WHERE delete_flag = 0) AS interviewCount, " +
+            "(SELECT COUNT(*) FROM interview_record WHERE delete_flag = 0 " +
+            " AND DATE(DATE_ADD(created_at, INTERVAL 8 HOUR)) >= #{startDay}) AS interviewTrend")
+    AdminOverviewRow overview(@Param("startDay") java.time.LocalDate startDay);
+
+    /** A-D02 用户增长：区间内每日新增注册学员（上海日界，缺日由服务端补 0） */
+    @Select("SELECT DATE(DATE_ADD(created_at, INTERVAL 8 HOUR)) AS day, COUNT(*) AS cnt " +
+            "FROM student WHERE delete_flag = 0 AND created_at >= #{startUtc} " +
+            "GROUP BY day ORDER BY day ASC")
+    List<DayCountRow> userGrowth(@Param("startUtc") java.time.LocalDateTime startUtc);
+
+    /**
+     * A-D03 题目学科分布：宽口径全部未删除题目按学科计数（与统计卡题目数同口径）。
+     * 学科已删/缺失 → subjectId、subjectName 为 NULL（前端展示「其他」）。
+     */
+    @Select("SELECT sub.id AS subjectId, sub.name AS subjectName, COUNT(*) AS cnt " +
+            "FROM question q " +
+            "INNER JOIN stage st ON st.id = q.stage_id " +
+            "LEFT JOIN subject sub ON sub.id = st.subject_id AND sub.delete_flag = 0 " +
+            "WHERE q.delete_flag = 0 " +
+            "GROUP BY sub.id, sub.name ORDER BY cnt DESC, sub.sort_order ASC")
+    List<DistributionRow> questionDistribution();
+
+    /** A-D04 最近活动：operation_log 最新在前（审计表无逻辑删除，不缓存） */
+    @Select("SELECT id, username, action, target_type AS targetType, " +
+            "target_name AS targetName, created_at AS createdAt " +
+            "FROM operation_log ORDER BY id DESC LIMIT #{limit} OFFSET #{offset}")
+    List<ActivityLogRow> recentActivities(@Param("limit") int limit,
+                                          @Param("offset") long offset);
+
+    /** A-D04 最近活动 total */
+    @Select("SELECT COUNT(*) FROM operation_log")
+    long countActivities();
+
+    /** A-D01 统计卡行 */
+    record AdminOverviewRow(long subjectCount, long subjectTrend,
+                            long questionCount, long questionTrend,
+                            long userCount, long userTrend,
+                            long interviewCount, long interviewTrend) {
+    }
+
+    /** A-D03 分布行（subjectId/subjectName 可为 NULL） */
+    record DistributionRow(Long subjectId, String subjectName, long cnt) {
+    }
+
+    /** A-D04 活动行（created_at 为 UTC，映射后由服务端转展示值） */
+    record ActivityLogRow(Long id, String username, String action,
+                          String targetType, String targetName,
+                          java.time.LocalDateTime createdAt) {
+    }
 }

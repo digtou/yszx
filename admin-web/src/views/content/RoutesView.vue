@@ -288,6 +288,11 @@ const previewTotal = computed(() => {
 onMounted(async () => {
   subjectOptions.value = await getRouteSubjectOptions()
   await loadAll()
+  // 数据看板「创建新路线」快捷入口：进入本页自动打开新建弹窗（需求 §4.2）
+  if (sessionStorage.getItem('adminRouteAction') === 'create') {
+    sessionStorage.removeItem('adminRouteAction')
+    openCreate()
+  }
 })
 </script>
 
