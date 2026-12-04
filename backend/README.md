@@ -51,13 +51,15 @@ src/main/java/com/yunshu/zhixue/
 | Redis Key | `common/constant/RedisKeys` 统一命名（04 §2.12） |
 | 阈值常量 | `common/constant/AppConstants`（面试配额 5 次/日、简答 ≥6 分等，02 D13 固定常量） |
 
-## 待接入点（骨架 → 业务）
+## 实现状态（骨架 → 业务，已全部落地）
 
-1. **AccountLoader 实现**（`modules/auth`）：学员端按 `student.id` 查状态（禁用返回 empty）；管理端按 `admin_user.id` 装载 `role.code` + 叶子权限码（04 X9）。
-2. **auth 接口**：P-A01~P-A08、A-A01~A-A04（JwtTokenProvider 签发/校验已就绪，配好 `APP_JWT_*_SECRET` 即可用）。
-3. **23 张表实体/Mapper**（`modules/**/entity`、`mapper`）：按 03 §4 表结构生成，主键自增、`delete_flag` 逻辑删除由配置统一接管。
-4. **MinIO 桶初始化**：`StorageProperties` 已就绪，上传服务（P-M05/A-F01）落地时首次启动建桶 `yszx`。
-5. **内置超管初始化器**：按 04 Q9/03 §9-5，用 `app.default-password` 重置 `admin` 的占位哈希（`BuiltinAdminInitializer`）。
+1. **AccountLoader 实现**（`modules/auth`）：学员端 `StudentAccountLoader` 按 `student.id` 装载（禁用返回 empty）；管理端 `AdminAccountLoader` 装载 `role.code` + 叶子权限码（04 X9）。✅
+2. **auth 接口**：P-A01~P-A08、A-A01~A-A04 双端签发 / 刷新 / 黑名单已实现。✅
+3. **23 张表实体/Mapper**：按 03 §4 全量落地，`delete_flag` 逻辑删除由配置统一接管。✅
+4. **MinIO 桶初始化**：`StorageService` 首次上传自动建桶。✅
+5. **内置超管初始化器**：`BuiltinAdminInitializer` 按 `app.default-password` 重置 `admin` 占位哈希。✅
+
+> 全模块业务实现与测试状态见根 [README.md](../README.md)「功能全景 / 质量保障」。
 
 ## 环境变量
 
