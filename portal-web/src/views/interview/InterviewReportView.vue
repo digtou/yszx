@@ -302,7 +302,7 @@ onMounted(() => {
 .report-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: 2px;
   padding: 28px 32px;
   margin-bottom: 18px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
@@ -332,7 +332,7 @@ onMounted(() => {
 .meta-diff-tag {
   display: inline-block;
   padding: 2px 10px;
-  background: #409eff;
+  background: var(--color-primary);
   color: #fff;
   border-radius: 4px;
   font-size: 12px;
@@ -401,7 +401,7 @@ onMounted(() => {
 }
 .score-cell {
   background: #f7f8fa;
-  border-radius: 10px;
+  border-radius: 2px;
   padding: 16px 20px;
 }
 .cell-label {
@@ -426,9 +426,9 @@ onMounted(() => {
 
 /* ---------- 评分口径说明条 ---------- */
 .criteria-note {
-  background: #f0f7ff;
-  border-left: 4px solid #409eff;
-  border-radius: 0 10px 10px 0;
+  background: #f6efdf;
+  border-left: 4px solid var(--color-primary);
+  border-radius: 0 2px 2px 0;
   padding: 14px 18px;
   margin-bottom: 18px;
   font-size: 13px;
@@ -458,7 +458,7 @@ onMounted(() => {
   gap: 14px;
 }
 .dimension-item {
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 16px 18px;
   border: 1px solid transparent;
 }
@@ -528,7 +528,7 @@ onMounted(() => {
 }
 .analysis-card {
   padding: 22px;
-  border-radius: 12px;
+  border-radius: 2px;
 }
 .analysis-card.strengths {
   background: rgba(103, 194, 58, 0.06);
@@ -576,9 +576,9 @@ onMounted(() => {
 }
 .weakness-advice {
   margin-left: 26px;
-  background: #f0f7ff;
-  border-left: 3px solid #409eff;
-  border-radius: 0 8px 8px 0;
+  background: #f6efdf;
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0 2px 2px 0;
   padding: 8px 12px;
   font-size: 13px;
   line-height: 1.6;
@@ -600,14 +600,14 @@ onMounted(() => {
   align-items: center;
   gap: 14px;
   background: #f5f7fa;
-  border-radius: 10px;
+  border-radius: 2px;
   padding: 14px 18px;
 }
 .suggestion-index {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #409eff;
+  background: var(--color-primary);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -631,7 +631,7 @@ onMounted(() => {
 .improvement-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 20px;
   text-align: left;
   transition: all 0.2s ease;
@@ -639,7 +639,7 @@ onMounted(() => {
 .improvement-card:hover {
   box-shadow: var(--shadow-md, 0 4px 16px rgba(0, 0, 0, 0.08));
   transform: translateY(-2px);
-  border-color: #409eff;
+  border-color: var(--color-primary);
 }
 .improvement-card .card-icon {
   font-size: 30px;
@@ -666,7 +666,7 @@ onMounted(() => {
 }
 .replay-item {
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 16px 18px;
 }
 .replay-head {
@@ -684,7 +684,7 @@ onMounted(() => {
   font-size: 13px;
   font-weight: 700;
   padding: 2px 10px;
-  border-radius: 10px;
+  border-radius: 2px;
 }
 .replay-score.good {
   background: rgba(103, 194, 58, 0.12);
@@ -729,7 +729,7 @@ onMounted(() => {
 }
 .report-actions button {
   padding: 11px 28px;
-  border-radius: 8px;
+  border-radius: 2px;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -742,11 +742,11 @@ onMounted(() => {
   color: var(--text-regular, var(--text-primary));
 }
 .btn-ghost:hover {
-  border-color: #409eff;
-  color: #409eff;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 .btn-primary {
-  background: #409eff;
+  background: var(--color-primary);
   color: #fff;
 }
 .btn-primary:hover {

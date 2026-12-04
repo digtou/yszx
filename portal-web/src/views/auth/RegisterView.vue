@@ -123,6 +123,7 @@ async function submitRegister(): Promise<void> {
     <section class="register-section">
       <div class="register-box">
         <div class="register-header">
+          <span class="kicker">Sign Up</span>
           <h2 class="register-title">创建新账号</h2>
           <p class="register-subtitle">注册即可获得AI面试训练资格</p>
         </div>
@@ -205,59 +206,87 @@ async function submitRegister(): Promise<void> {
 </template>
 
 <style scoped>
+/* ==================== 杂志封面式注册页（与登录页同版式） ==================== */
 .register-container {
   display: flex;
   width: 100%;
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--bg-section);
 }
 
-/* ---------- 左侧品牌与步骤 ---------- */
+/* ---------- 左侧品牌与步骤：墨色封面 ---------- */
 .brand-section {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px;
-  color: #fff;
+  padding: 48px 40px;
+  color: #f4efe3;
+  background:
+    radial-gradient(ellipse at 70% 25%, rgb(191 59 34 / 14%) 0%, transparent 55%),
+    var(--text-primary);
+  position: relative;
+  animation: editorial-rise 0.6s ease both;
+}
+.brand-section::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
 }
 .brand-logo {
-  width: 120px;
-  height: 120px;
-  background: #fff;
-  border-radius: 24px;
+  width: 96px;
+  height: 96px;
+  background: #f4efe3;
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 48px;
-  margin-bottom: 24px;
-  box-shadow: 0 8px 32px rgb(0 0 0 / 20%);
+  font-size: 44px;
+  margin-bottom: 28px;
   overflow: hidden;
+  position: relative;
+  z-index: 1;
+  box-shadow: 8px 8px 0 rgb(191 59 34 / 85%);
 }
 .brand-logo img {
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
 }
 .brand-mark {
   color: var(--color-primary);
-  font-size: 52px;
+  font-size: 48px;
 }
 .brand-title {
-  font-size: 36px;
+  font-family: var(--font-display);
+  font-size: 40px;
   font-weight: 700;
+  letter-spacing: 0.08em;
   margin: 0 0 12px;
+  position: relative;
+  z-index: 1;
 }
 .brand-subtitle {
-  font-size: 18px;
-  opacity: 0.9;
-  margin: 0 0 40px;
+  font-size: 15px;
+  letter-spacing: 0.24em;
+  color: #a49b87;
+  margin: 0 0 44px;
+  position: relative;
+  z-index: 1;
 }
 .register-steps {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 340px;
+  border-top: 1px solid rgb(244 239 227 / 22%);
+  padding-top: 26px;
 }
 .step-item {
   display: flex;
@@ -267,67 +296,84 @@ async function submitRegister(): Promise<void> {
 .step-number {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 20%);
-  border: 2px solid rgb(255 255 255 / 40%);
+  border-radius: 2px;
+  background: rgb(244 239 227 / 8%);
+  border: 1px solid rgb(244 239 227 / 30%);
   display: flex;
   align-items: center;
   justify-content: center;
+  font-family: var(--font-display);
   font-size: 16px;
   font-weight: 700;
   flex-shrink: 0;
 }
 .step-item.active .step-number {
-  background: #fff;
-  color: var(--color-primary);
-  border-color: #fff;
+  background: var(--color-primary);
+  color: #f4efe3;
+  border-color: var(--color-primary);
 }
 .step-text h4 {
   margin: 0 0 2px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #f4efe3;
 }
 .step-text p {
   margin: 0;
   font-size: 13px;
-  opacity: 0.8;
+  color: #a49b87;
 }
 
-/* ---------- 右侧表单 ---------- */
+/* ---------- 右侧表单：纸面单页 ---------- */
 .register-section {
-  width: 480px;
-  background: #fff;
+  width: 520px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px;
+  padding: 48px 40px;
+  border-left: 1px solid var(--border-color);
 }
 .register-box {
   width: 100%;
-  max-width: 360px;
+  max-width: 380px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-paper);
+  padding: 40px 36px;
+  animation: editorial-rise 0.6s ease 0.15s both;
 }
 .register-header {
-  margin-bottom: 32px;
+  margin-bottom: 28px;
+  border-bottom: 2px solid var(--rule-strong);
+  padding-bottom: 18px;
+}
+.register-header .kicker {
+  margin-bottom: 12px;
 }
 .register-title {
   font-size: 28px;
   font-weight: 700;
   color: var(--text-primary);
   margin: 0 0 8px;
+  letter-spacing: 0.04em;
 }
 .register-subtitle {
   color: var(--text-secondary);
   margin: 0;
+  font-size: 14px;
 }
 .form-group {
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 .form-group label {
   display: block;
-  margin-bottom: 8px;
-  font-size: 14px;
-  color: var(--text-primary);
-  font-weight: 500;
+  margin-bottom: 7px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-transform: uppercase;
 }
 .input-emoji {
   margin-right: 6px;
@@ -352,7 +398,7 @@ async function submitRegister(): Promise<void> {
 .strength-bar {
   width: 40px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 1px;
   background: var(--border-color);
 }
 .strength-bar.s1 {
@@ -367,6 +413,7 @@ async function submitRegister(): Promise<void> {
 .strength-label {
   font-size: 12px;
   color: var(--text-secondary);
+  letter-spacing: 0.08em;
 }
 .agreement {
   display: flex;
@@ -381,7 +428,9 @@ async function submitRegister(): Promise<void> {
 }
 .register-btn {
   width: 100%;
-  font-size: 16px;
+  font-size: 15px;
+  letter-spacing: 0.3em;
+  padding: 12px 0;
 }
 .login-link {
   text-align: center;
@@ -391,7 +440,7 @@ async function submitRegister(): Promise<void> {
 }
 .login-link a {
   color: var(--color-primary);
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
 }
 .login-link a:hover {
@@ -405,6 +454,7 @@ async function submitRegister(): Promise<void> {
   }
   .register-section {
     width: 100%;
+    border-left: none;
   }
 }
 </style>

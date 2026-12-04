@@ -232,7 +232,7 @@ onMounted(() => {
 .config-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: 2px;
   padding: 32px;
   box-shadow: var(--shadow-sm, 0 2px 12px rgba(0, 0, 0, 0.04));
 }
@@ -255,7 +255,7 @@ onMounted(() => {
   font-size: 22px;
 }
 .config-header .title-text {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--color-primary);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -286,17 +286,17 @@ onMounted(() => {
 .direction-item {
   padding: 18px 12px;
   border: 2px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   text-align: center;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 .direction-item:hover {
-  border-color: #667eea;
+  border-color: var(--color-primary);
   transform: translateY(-2px);
 }
 .direction-item.selected {
-  border-color: #409eff;
+  border-color: var(--color-primary);
   background: rgba(64, 158, 255, 0.06);
 }
 .direction-icon {
@@ -326,15 +326,15 @@ onMounted(() => {
 .difficulty-item {
   padding: 18px;
   border: 2px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 .difficulty-item:hover {
-  border-color: #667eea;
+  border-color: var(--color-primary);
 }
 .difficulty-item.selected {
-  border-color: #409eff;
+  border-color: var(--color-primary);
   background: rgba(64, 158, 255, 0.06);
 }
 .difficulty-item.selected.easy {
@@ -357,7 +357,7 @@ onMounted(() => {
 }
 .difficulty-badge {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 12px;
   font-weight: 500;
 }
@@ -398,7 +398,7 @@ onMounted(() => {
   justify-content: space-between;
   padding: 14px 16px;
   background: var(--bg-secondary, rgba(0, 0, 0, 0.03));
-  border-radius: 10px;
+  border-radius: 2px;
 }
 .setting-label {
   font-size: 14px;
@@ -407,7 +407,7 @@ onMounted(() => {
 .setting-control select {
   padding: 8px 30px 8px 12px;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 2px;
   font-size: 14px;
   background: var(--bg-primary);
   color: var(--text-primary);
@@ -423,15 +423,15 @@ onMounted(() => {
   color: var(--text-secondary);
   background: var(--bg-primary);
   border: 1px dashed var(--border-color);
-  border-radius: 8px;
+  border-radius: 2px;
 }
 
 /* 配额 */
 .quota-info {
   text-align: center;
   padding: 14px;
-  background: linear-gradient(135deg, rgba(64, 158, 255, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
-  border-radius: 10px;
+  background: var(--bg-section);
+  border-radius: 2px;
   margin-bottom: 24px;
 }
 .quota-info p {
@@ -440,7 +440,7 @@ onMounted(() => {
   color: var(--text-secondary);
 }
 .quota-info strong {
-  color: #409eff;
+  color: var(--color-primary);
   font-size: 18px;
 }
 .quota-info .quota-empty {
@@ -455,9 +455,9 @@ onMounted(() => {
   font-size: 17px;
   font-weight: 600;
   color: #fff;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--color-primary);
   border: none;
-  border-radius: 12px;
+  border-radius: 2px;
   cursor: pointer;
   transition: all 0.2s ease;
 }

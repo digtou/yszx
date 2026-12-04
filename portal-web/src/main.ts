@@ -12,7 +12,7 @@ const app = createApp(App)
 
 app.use(createPinia())
 app.use(router)
-// 学员端以原型视觉为准，通过主题变量覆盖适配（02 §1.2）
+// 学员端「杂志编辑风」设计系统（styles/index.css：墨与纸 + Element Plus 主题覆写）
 app.use(ElementPlus, { locale: zhCn })
 
 app.mount('#app')

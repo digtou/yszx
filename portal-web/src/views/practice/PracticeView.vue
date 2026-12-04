@@ -897,7 +897,7 @@ function onKeydown(e: KeyboardEvent): void {
   align-items: center;
   justify-content: center;
   gap: 16px;
-  background: linear-gradient(135deg, rgb(102 126 234 / 8%), rgb(118 75 162 / 6%));
+  background: var(--bg-section);
 }
 .redo-entry.loading {
   cursor: progress;
@@ -922,13 +922,13 @@ function onKeydown(e: KeyboardEvent): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, rgb(102 126 234 / 8%), rgb(118 75 162 / 6%));
+  background: var(--bg-section);
   position: relative;
 }
 .mode-picker {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: 2px;
   box-shadow: 0 16px 48px rgb(0 0 0 / 10%);
   width: 520px;
   max-width: calc(100vw - 32px);
@@ -960,7 +960,7 @@ function onKeydown(e: KeyboardEvent): void {
   background: var(--bg-hover);
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 2px;
   cursor: pointer;
   color: var(--text-secondary);
   font-size: 14px;
@@ -980,7 +980,7 @@ function onKeydown(e: KeyboardEvent): void {
   gap: 8px;
   padding: 28px 16px;
   border: 2px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   background: var(--bg-primary);
   cursor: pointer;
   transition: all 0.2s;
@@ -1014,7 +1014,7 @@ function onKeydown(e: KeyboardEvent): void {
   background: var(--text-primary);
   color: #fff;
   padding: 12px 18px;
-  border-radius: 10px;
+  border-radius: 2px;
   box-shadow: 0 8px 24px rgb(0 0 0 / 20%);
   font-size: 14px;
   animation: fadeInUp 0.3s ease;
@@ -1071,12 +1071,12 @@ function onKeydown(e: KeyboardEvent): void {
   flex: 1;
   height: 8px;
   background: #eef1f5;
-  border-radius: 999px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .progress-fill {
   height: 100%;
-  background: linear-gradient(135deg, var(--color-primary), #8fa3f5);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));
   border-radius: inherit;
   transition: width 0.3s ease;
 }
@@ -1090,7 +1090,7 @@ function onKeydown(e: KeyboardEvent): void {
   align-items: center;
   gap: 8px;
   background: var(--bg-section);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 10px 12px;
   font-size: 14px;
   color: var(--text-secondary);
@@ -1113,7 +1113,7 @@ function onKeydown(e: KeyboardEvent): void {
 .nav-item {
   aspect-ratio: 1;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--bg-primary);
   color: var(--text-secondary);
   font-size: 13px;
@@ -1171,7 +1171,7 @@ function onKeydown(e: KeyboardEvent): void {
 .analysis-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: 2px;
   box-shadow: 0 2px 10px rgb(0 0 0 / 4%);
   padding: 26px 30px;
   max-width: 900px;
@@ -1180,7 +1180,7 @@ function onKeydown(e: KeyboardEvent): void {
 .question-type {
   display: inline-block;
   padding: 3px 12px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 12px;
   font-weight: 600;
   background: rgb(102 126 234 / 10%);
@@ -1219,7 +1219,7 @@ function onKeydown(e: KeyboardEvent): void {
   gap: 12px;
   padding: 14px 16px;
   border: 1.5px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: 2px;
   cursor: pointer;
   transition: all 0.15s;
   background: var(--bg-primary);
@@ -1285,7 +1285,7 @@ function onKeydown(e: KeyboardEvent): void {
 .short-textarea {
   width: 100%;
   border: 1.5px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: 2px;
   padding: 14px;
   font-size: 14px;
   line-height: 1.7;
@@ -1312,7 +1312,7 @@ function onKeydown(e: KeyboardEvent): void {
   margin-top: 18px;
   padding: 14px 18px;
   background: rgb(102 126 234 / 6%);
-  border-radius: 10px;
+  border-radius: 2px;
   color: var(--color-primary);
   font-size: 14px;
   font-weight: 600;
@@ -1347,7 +1347,7 @@ function onKeydown(e: KeyboardEvent): void {
 .ai-grading {
   margin-top: 18px;
   border: 1px solid rgb(102 126 234 / 25%);
-  border-radius: 12px;
+  border-radius: 2px;
   overflow: hidden;
   animation: fadeInUp 0.3s ease;
 }
@@ -1376,7 +1376,7 @@ function onKeydown(e: KeyboardEvent): void {
 }
 .ai-score {
   padding: 3px 12px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 13px;
   font-weight: 700;
   color: #fff;
@@ -1417,7 +1417,7 @@ function onKeydown(e: KeyboardEvent): void {
 }
 .ai-section-content.reference {
   background: var(--bg-section);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 10px 12px;
 }
 .ai-key-points {
@@ -1455,7 +1455,7 @@ function onKeydown(e: KeyboardEvent): void {
 }
 .analysis-badge {
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 13px;
   font-weight: 600;
 }
@@ -1516,7 +1516,7 @@ function onKeydown(e: KeyboardEvent): void {
 .shortcuts-panel {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 14px 18px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 12%);
   width: 220px;

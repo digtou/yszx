@@ -307,7 +307,7 @@ async function saveProfile(): Promise<void> {
 .user-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: 2px;
   padding: 32px 20px;
   text-align: center;
 }
@@ -317,7 +317,7 @@ async function saveProfile(): Promise<void> {
   margin: 0 auto 14px;
   border-radius: 50%;
   overflow: hidden;
-  background: linear-gradient(135deg, #667eea, #764ba2);
+  background: var(--color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -339,7 +339,7 @@ async function saveProfile(): Promise<void> {
 .user-role {
   display: inline-block;
   padding: 2px 12px;
-  border-radius: 12px;
+  border-radius: 2px;
   background: var(--bg-hover);
   color: var(--color-primary);
   font-size: 12px;
@@ -377,7 +377,7 @@ async function saveProfile(): Promise<void> {
 .content-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .content-header {
@@ -405,7 +405,7 @@ async function saveProfile(): Promise<void> {
   height: 72px;
   border-radius: 50%;
   overflow: hidden;
-  background: linear-gradient(135deg, #667eea, #764ba2);
+  background: var(--color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -465,7 +465,7 @@ async function saveProfile(): Promise<void> {
   text-align: center;
   padding: 20px 12px;
   background: var(--bg-section);
-  border-radius: 12px;
+  border-radius: 2px;
 }
 .learning-icon {
   font-size: 26px;

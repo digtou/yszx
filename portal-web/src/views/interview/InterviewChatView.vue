@@ -938,8 +938,8 @@ onBeforeUnmount(() => {
 /* ========== 顶部渐变卡 ========== */
 .interview-header {
   padding: 16px 22px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 16px;
+  background: var(--text-primary);
+  border-radius: 2px;
   box-shadow: 0 8px 24px rgba(102, 126, 234, 0.25);
   flex-shrink: 0;
   color: #fff;
@@ -963,7 +963,7 @@ onBeforeUnmount(() => {
   padding: 7px 14px;
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 999px;
+  border-radius: 2px;
   color: #fff;
   font-size: 13px;
   cursor: pointer;
@@ -993,7 +993,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 12px;
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.25);
@@ -1016,7 +1016,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.25);
   font-size: 13px;
@@ -1027,7 +1027,7 @@ onBeforeUnmount(() => {
 }
 .answered-chip {
   padding: 5px 14px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.25);
   font-size: 13px;
@@ -1038,7 +1038,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.25);
   color: #fff;
@@ -1063,7 +1063,7 @@ onBeforeUnmount(() => {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg-primary);
   top: 1px;
   left: 1px;
   transition: transform 0.3s;
@@ -1078,7 +1078,7 @@ onBeforeUnmount(() => {
   padding: 9px 20px;
   background: #f56c6c;
   border: none;
-  border-radius: 999px;
+  border-radius: 2px;
   color: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -1128,7 +1128,7 @@ onBeforeUnmount(() => {
 }
 .progress-bar-fill {
   height: 100%;
-  background: #fff;
+  background: var(--bg-primary);
   border-radius: 4px;
   transition: width 0.5s ease;
 }
@@ -1140,7 +1140,7 @@ onBeforeUnmount(() => {
 }
 .difficulty-tag {
   padding: 3px 12px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 12px;
   font-weight: 600;
 }
@@ -1161,9 +1161,9 @@ onBeforeUnmount(() => {
 .chat-container {
   flex: 1;
   min-height: 0;
-  background: #fff;
+  background: var(--bg-primary);
   border: 1px solid #ebeef5;
-  border-radius: 16px;
+  border-radius: 2px;
   padding: 22px 24px;
   display: flex;
   flex-direction: column;
@@ -1199,10 +1199,10 @@ onBeforeUnmount(() => {
   color: #fff;
 }
 .chat-message.ai .message-avatar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--color-primary);
 }
 .chat-message.user .message-avatar {
-  background: linear-gradient(135deg, #4facfe 0%, #00b4ff 100%);
+  background: var(--color-primary);
   font-size: 14px;
   font-weight: 600;
 }
@@ -1212,18 +1212,18 @@ onBeforeUnmount(() => {
 }
 .message-bubble {
   padding: 12px 16px;
-  border-radius: 14px;
+  border-radius: 2px;
   font-size: 14.5px;
   line-height: 1.7;
 }
 .chat-message.ai .message-bubble {
-  background: #f7f8fc;
-  border: 1px solid #eef0f6;
+  background: #f4efe3;
+  border: 1px solid #e6dfd0;
   border-top-left-radius: 4px;
   color: #303133;
 }
 .chat-message.user .message-bubble {
-  background: linear-gradient(135deg, #409eff 0%, #58a8ff 100%);
+  background: var(--color-primary);
   color: #fff;
   border-top-right-radius: 4px;
 }
@@ -1255,7 +1255,7 @@ onBeforeUnmount(() => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg-primary);
   border: 1px solid #e4e7ed;
   cursor: pointer;
   font-size: 11px;
@@ -1263,7 +1263,7 @@ onBeforeUnmount(() => {
   transition: all 0.2s;
 }
 .speak-btn:hover {
-  border-color: #667eea;
+  border-color: var(--color-primary);
   transform: scale(1.1);
 }
 .bubble-body {
@@ -1282,7 +1282,7 @@ onBeforeUnmount(() => {
 .msg-tag.tag-intro,
 .msg-tag.tag-question {
   background: #ecf5ff;
-  color: #409eff;
+  color: var(--color-primary);
   border: 1px solid #d9ecff;
 }
 .msg-tag.tag-followup {
@@ -1356,9 +1356,9 @@ onBeforeUnmount(() => {
 .chat-input textarea {
   width: 100%;
   padding: 13px 16px;
-  background: #fff;
+  background: var(--bg-primary);
   border: 1px solid #dcdfe6;
-  border-radius: 12px;
+  border-radius: 2px;
   color: #303133;
   font-size: 14.5px;
   outline: none;
@@ -1374,7 +1374,7 @@ onBeforeUnmount(() => {
   color: #c0c4cc;
 }
 .chat-input textarea:focus {
-  border-color: #667eea;
+  border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
 }
 .chat-input textarea:disabled {
@@ -1385,14 +1385,14 @@ onBeforeUnmount(() => {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg-primary);
   border: 1px solid #dcdfe6;
   font-size: 18px;
   cursor: pointer;
   transition: all 0.2s;
 }
 .voice-btn:hover:not(:disabled) {
-  border-color: #667eea;
+  border-color: var(--color-primary);
 }
 .voice-btn.recording {
   background: #fef0f0;
@@ -1419,7 +1419,7 @@ onBeforeUnmount(() => {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--color-primary);
   border: none;
   color: #fff;
   font-size: 18px;
@@ -1445,9 +1445,9 @@ onBeforeUnmount(() => {
   gap: 14px;
 }
 .sidebar-panel {
-  background: #fff;
+  background: var(--bg-primary);
   border: 1px solid #ebeef5;
-  border-radius: 16px;
+  border-radius: 2px;
   overflow: hidden;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
 }
@@ -1474,7 +1474,7 @@ onBeforeUnmount(() => {
   font-size: 15px;
 }
 .toggle-btn:hover {
-  color: #667eea;
+  color: var(--color-primary);
 }
 .sidebar-panel-body {
   padding: 12px;
@@ -1491,7 +1491,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 2px;
   border: 1px solid transparent;
   cursor: pointer;
   color: #606266;
@@ -1504,7 +1504,7 @@ onBeforeUnmount(() => {
 }
 .question-list-item.current {
   background: #f0f4ff;
-  border-color: #667eea;
+  border-color: var(--color-primary);
   color: #303133;
 }
 .question-list-item.answered {
@@ -1524,7 +1524,7 @@ onBeforeUnmount(() => {
   color: #606266;
 }
 .question-list-item.current .q-number {
-  background: linear-gradient(135deg, #667eea, #764ba2);
+  background: var(--color-primary);
   color: #fff;
 }
 .question-list-item.answered .q-number {
@@ -1546,7 +1546,7 @@ onBeforeUnmount(() => {
 }
 .q-status.current {
   background: #ecf5ff;
-  color: #409eff;
+  color: var(--color-primary);
 }
 .q-status.answered {
   background: #f0f9eb;
@@ -1604,8 +1604,8 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(3px);
 }
 .resume-card {
-  background: #fff;
-  border-radius: 20px;
+  background: var(--bg-primary);
+  border-radius: 2px;
   padding: 36px;
   max-width: 420px;
   width: 90%;
@@ -1639,14 +1639,14 @@ onBeforeUnmount(() => {
 }
 .resume-card .resume-actions button {
   padding: 12px 30px;
-  border-radius: 999px;
+  border-radius: 2px;
   border: none;
   font-size: 15px;
   cursor: pointer;
   transition: all 0.2s;
 }
 .resume-actions .btn-continue {
-  background: linear-gradient(135deg, #667eea, #764ba2);
+  background: var(--color-primary);
   color: #fff;
 }
 .resume-actions .btn-continue:hover {
@@ -1660,8 +1660,8 @@ onBeforeUnmount(() => {
 }
 .resume-actions .btn-restart:hover {
   background: #ecf5ff;
-  border-color: #667eea;
-  color: #667eea;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 @keyframes fadeInUp {
   from {

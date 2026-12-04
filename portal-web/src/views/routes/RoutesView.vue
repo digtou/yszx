@@ -393,7 +393,7 @@ onMounted(() => {
 .subject-card {
   background: var(--bg-primary);
   border: 2px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 20px 16px;
   cursor: pointer;
   transition: all 0.2s;
@@ -437,7 +437,7 @@ onMounted(() => {
   color: var(--text-secondary);
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
 }
 
 /* ---------- 路线 Tab ---------- */
@@ -462,7 +462,7 @@ onMounted(() => {
   color: var(--text-secondary);
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: 2px;
   cursor: pointer;
   transition: all 0.2s;
 }
@@ -478,7 +478,7 @@ onMounted(() => {
 .route-tab-progress {
   padding: 1px 8px;
   font-size: 11px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: rgb(102 126 234 / 12%);
   color: var(--color-primary);
 }
@@ -491,7 +491,7 @@ onMounted(() => {
 .route-header-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
   padding: 28px 32px;
   margin-bottom: 28px;
@@ -520,7 +520,7 @@ onMounted(() => {
   font-weight: 500;
   background: rgb(102 126 234 / 10%);
   color: var(--color-primary);
-  border-radius: 999px;
+  border-radius: 2px;
   white-space: nowrap;
 }
 .route-desc {
@@ -558,12 +558,12 @@ onMounted(() => {
   max-width: 420px;
   height: 8px;
   background: #eef1f5;
-  border-radius: 999px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .progress-bar-inner {
   height: 100%;
-  background: linear-gradient(135deg, var(--color-primary), #8fa3f5);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));
   border-radius: inherit;
   transition: width 0.3s ease;
 }
@@ -580,7 +580,7 @@ onMounted(() => {
 .route-courses-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
   padding: 20px 24px;
 }
@@ -614,7 +614,7 @@ onMounted(() => {
   gap: 12px;
   padding: 10px 12px;
   background: var(--bg-section);
-  border-radius: 8px;
+  border-radius: 2px;
   transition: all 0.2s;
 }
 .course-item:hover {
@@ -711,10 +711,10 @@ onMounted(() => {
   padding: 6px 14px;
   font-size: 12px;
   font-weight: 500;
-  background: linear-gradient(135deg, #fb7299, #f5728b);
+  background: var(--color-primary);
   color: #fff;
   border: none;
-  border-radius: 999px;
+  border-radius: 2px;
   cursor: pointer;
   transition: all 0.2s;
   white-space: nowrap;
@@ -734,7 +734,7 @@ onMounted(() => {
   background: var(--bg-primary);
   color: var(--color-primary);
   border: 1px solid var(--color-primary);
-  border-radius: 999px;
+  border-radius: 2px;
   cursor: pointer;
   transition: all 0.2s;
   white-space: nowrap;
@@ -758,7 +758,7 @@ onMounted(() => {
   font-size: 14px;
   color: var(--text-secondary);
   background: var(--bg-section);
-  border-radius: 8px;
+  border-radius: 2px;
   margin-top: 12px;
 }
 

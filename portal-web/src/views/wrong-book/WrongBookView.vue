@@ -491,13 +491,13 @@ onMounted(() => {
   gap: 12px;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 16px 18px;
 }
 .stat-icon {
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -561,7 +561,7 @@ onMounted(() => {
   padding: 14px 16px;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   cursor: pointer;
   text-align: left;
   transition: all 0.2s;
@@ -574,7 +574,7 @@ onMounted(() => {
 .top3-rank {
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -619,7 +619,7 @@ onMounted(() => {
   align-items: center;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 12px 18px;
   margin-bottom: 16px;
 }
@@ -636,7 +636,7 @@ onMounted(() => {
 .filter-btn {
   padding: 5px 13px;
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: 2px;
   background: var(--bg-primary);
   color: var(--text-secondary);
   font-size: 13px;
@@ -667,7 +667,7 @@ onMounted(() => {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
   border-left: 4px solid #67c23a;
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 18px 20px;
   transition: all 0.2s;
 }
@@ -703,7 +703,7 @@ onMounted(() => {
 }
 .level-badge {
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -733,14 +733,14 @@ onMounted(() => {
   max-width: 260px;
   height: 6px;
   background: #eef1f5;
-  border-radius: 999px;
+  border-radius: 2px;
   overflow: hidden;
   display: inline-block;
 }
 .mini-fill {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--color-primary), #8fa3f5);
+  background: linear-gradient(90deg, var(--color-primary), var(--color-primary-light));
   border-radius: inherit;
   transition: width 0.3s;
 }
@@ -776,7 +776,7 @@ onMounted(() => {
 }
 .type-badge {
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 12px;
   background: rgb(102 126 234 / 10%);
   color: var(--color-primary);
@@ -791,7 +791,7 @@ onMounted(() => {
 /* 答案独立色块（参考图四） */
 .answer-block {
   background: var(--bg-section);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 10px 14px;
 }
 .answer-caption {
@@ -860,14 +860,14 @@ onMounted(() => {
   background: var(--text-primary);
   color: #fff;
   padding: 12px 20px;
-  border-radius: 999px;
+  border-radius: 2px;
   box-shadow: 0 12px 32px rgb(0 0 0 / 25%);
 }
 .batch-count {
   font-size: 14px;
 }
 .batch-count b {
-  color: #8fa3f5;
+  color: var(--color-primary-light);
   font-size: 16px;
 }
 .batch-float :deep(.el-button + .el-button) {
@@ -901,7 +901,7 @@ onMounted(() => {
     width: calc(100vw - 32px);
     justify-content: center;
     flex-wrap: wrap;
-    border-radius: 16px;
+    border-radius: 2px;
   }
 }
 </style>

@@ -1,16 +1,72 @@
+/* ==========================================================================
+   云枢智学 · 学员端「杂志编辑风」设计系统（Ink & Paper）
+   —— 墨色文字 / 暖纸底色 / 朱砂点缀 / 发丝线分割 / 衬线标题 / 纸张颗粒
+   仅界面样式：不改动任何交互与功能。
+   ========================================================================== */
+
 :root {
-  /* 主题变量（对齐原型视觉，后续替换为站点品牌色） */
-  --color-primary: #667eea;
-  --color-primary-light: #8fa3f5;
-  --bg-primary: #ffffff;
-  --bg-hover: #f4f6fd;
-  --bg-section: #f8f9fe;
-  --text-primary: #1f2d3d;
-  --text-secondary: #6b7a90;
-  --border-color: #e8ecf3;
-  --success: #2ecc71;
-  --warning: #f39c12;
-  --danger: #e74c3c;
+  /* ---- 编辑部色板（映射既有变量名，全站自动生效） ---- */
+  --color-primary: #bf3b22;        /* 朱砂红 · 主强调 */
+  --color-primary-light: #d9704f;
+  --color-primary-dark: #93290f;
+  --bg-primary: #fdfbf6;           /* 卡片纸面 */
+  --bg-hover: #f1ebdd;             /* 悬停纸影 */
+  --bg-section: #f4efe3;           /* 分区纸底 */
+  --text-primary: #17150f;         /* 墨色 */
+  --text-secondary: #6b6353;       /* 淡墨 */
+  --border-color: #ddd5c4;         /* 发丝线 */
+  --rule-strong: #17150f;          /* 重墨线 */
+  --success: #4a7c59;              /* 苔绿 */
+  --warning: #b07d2b;              /* 赭黄 */
+  --danger: #a63a2a;               /* 深朱 */
+
+  /* ---- 编辑部字体 ---- */
+  --font-display: Georgia, 'Times New Roman', 'Songti SC', 'SimSun',
+    'Noto Serif SC', serif;
+  --font-body: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-data: 'SF Mono', 'Consolas', 'Courier New', monospace;
+
+  /* ---- 编辑部几何 ---- */
+  --radius-sharp: 2px;
+  --shadow-paper: 0 1px 0 rgb(23 21 15 / 6%), 0 8px 24px rgb(23 21 15 / 5%);
+  --shadow-lift: 0 2px 0 rgb(23 21 15 / 8%), 0 14px 34px rgb(23 21 15 / 10%);
+
+  /* ---- Element Plus 主题覆写（朱砂 / 直角 / 墨色） ---- */
+  --el-color-primary: #bf3b22;
+  --el-color-primary-light-3: #cd6148;
+  --el-color-primary-light-5: #da8a76;
+  --el-color-primary-light-7: #e7b3a5;
+  --el-color-primary-light-8: #eed4ca;
+  --el-color-primary-light-9: #f7ebe6;
+  --el-color-primary-dark-2: #982f1b;
+  --el-color-success: #4a7c59;
+  --el-color-success-light-9: #e9f0eb;
+  --el-color-warning: #b07d2b;
+  --el-color-warning-light-9: #f6efe1;
+  --el-color-danger: #a63a2a;
+  --el-color-danger-light-9: #f6e9e6;
+  --el-color-error: #a63a2a;
+  --el-text-color-primary: #17150f;
+  --el-text-color-regular: #45403a;
+  --el-text-color-secondary: #6b6353;
+  --el-text-color-placeholder: #9a917f;
+  --el-border-color: #ddd5c4;
+  --el-border-color-light: #e6dfd0;
+  --el-border-color-lighter: #ebe5d8;
+  --el-border-color-extra-light: #f0ebdf;
+  --el-border-color-hover: #c9c0ab;
+  --el-fill-color-light: #f4efe3;
+  --el-fill-color-lighter: #f7f3ea;
+  --el-fill-color-extra-light: #faf7f0;
+  --el-fill-color-blank: #fdfbf6;
+  --el-fill-color-dark: #e9e2d2;
+  --el-bg-color: #fdfbf6;
+  --el-bg-color-page: #f4efe3;
+  --el-border-radius-base: 2px;
+  --el-border-radius-small: 1px;
+  --el-font-family: var(--font-body);
+  --el-box-shadow-light: 0 8px 24px rgb(23 21 15 / 8%);
 }
 
 * {
@@ -21,11 +77,186 @@ html,
 body {
   margin: 0;
   padding: 0;
-  font-family: -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--font-body);
   color: var(--text-primary);
-  background: var(--bg-primary);
+  background: #f4efe3;               /* 页面底：暖纸 */
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  /* 纸张颗粒：整站低透明度噪点，营造印刷质感 */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  background-attachment: fixed;
+}
+
+/* 标题一律衬线（编辑感核心）；小号标签保留正文字体 */
+h1,
+h2,
+h3,
+.el-dialog__title {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
 }
 
 a {
   color: var(--color-primary);
+}
+
+::selection {
+  background: #bf3b22;
+  color: #fdfbf6;
+}
+
+/* 滚动条：细墨条 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #f4efe3;
+}
+::-webkit-scrollbar-thumb {
+  background: #c9c0ab;
+  border: 2px solid #f4efe3;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a89e88;
+}
+
+/* ==========================================================================
+   Element Plus 编辑化：按钮 / 输入 / 卡片 / 弹层
+   ========================================================================== */
+
+.el-button {
+  border-radius: var(--radius-sharp);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.el-button--primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+.el-button--primary:hover,
+.el-button--primary:focus {
+  background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+}
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  border-radius: var(--radius-sharp);
+  background: #fdfbf6;
+}
+.el-input__wrapper:hover,
+.el-textarea__inner:hover {
+  box-shadow: 0 0 0 1px var(--el-border-color-hover) inset;
+}
+.el-card {
+  border-radius: var(--radius-sharp);
+  border-color: var(--border-color);
+  background: var(--bg-primary);
+}
+.el-dialog {
+  border-radius: var(--radius-sharp);
+}
+.el-dialog__title {
+  font-weight: 700;
+}
+.el-tag {
+  border-radius: var(--radius-sharp);
+  letter-spacing: 0.04em;
+}
+.el-message {
+  border-radius: var(--radius-sharp);
+}
+.el-dropdown__popper .el-popper__arrow::before {
+  border-radius: 1px;
+}
+.el-radio-button__inner {
+  border-radius: var(--radius-sharp) !important;
+}
+.el-checkbox__inner,
+.el-switch {
+  border-radius: var(--radius-sharp);
+}
+.el-tabs__item {
+  font-family: var(--font-display);
+}
+.el-table {
+  --el-table-border-color: var(--border-color);
+  --el-table-header-bg-color: #f4efe3;
+  --el-table-tr-bg-color: #fdfbf6;
+  font-size: 14px;
+}
+.el-table th.el-table__cell {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-family: var(--font-body);
+  letter-spacing: 0.08em;
+}
+.el-pagination {
+  --el-pagination-button-bg-color: #f4efe3;
+}
+.el-skeleton__item {
+  border-radius: var(--radius-sharp);
+}
+.el-alert {
+  border-radius: var(--radius-sharp);
+}
+.el-notification {
+  border-radius: var(--radius-sharp);
+}
+
+/* ==========================================================================
+   编辑部通用元件（全局工具类）
+   ========================================================================== */
+
+/* 眉标：全大写拉丁 / 加字距的小标签 */
+.kicker {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+/* 章节标题：序号 —— 衬线大标题 */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 24px;
+  border-bottom: 2px solid var(--rule-strong);
+  padding-bottom: 12px;
+}
+.section-head .folio {
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--color-primary);
+  letter-spacing: 0.1em;
+}
+.section-head h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+}
+.section-head .sub {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-secondary);
+  letter-spacing: 0.12em;
+}
+
+/* 入场：一次编排的淡入上浮 */
+@keyframes editorial-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

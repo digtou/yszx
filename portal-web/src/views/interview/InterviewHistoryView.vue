@@ -224,13 +224,13 @@ onMounted(() => {
   gap: 12px;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 16px 18px;
 }
 .stat-icon {
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -267,7 +267,7 @@ onMounted(() => {
   gap: 20px;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: 2px;
   padding: 20px 24px;
   margin-bottom: 14px;
   transition: all 0.2s ease;
@@ -341,7 +341,7 @@ onMounted(() => {
 /* 按钮 */
 .btn {
   padding: 9px 18px;
-  border-radius: 8px;
+  border-radius: 2px;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -349,7 +349,7 @@ onMounted(() => {
   border: 1px solid transparent;
 }
 .btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--color-primary);
   color: #fff;
 }
 .btn-primary:hover {
@@ -361,8 +361,8 @@ onMounted(() => {
   color: var(--text-regular, var(--text-primary));
 }
 .btn-secondary:hover {
-  border-color: #409eff;
-  color: #409eff;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 /* 空态 */
@@ -371,7 +371,7 @@ onMounted(() => {
   padding: 56px 0;
   background: var(--bg-primary);
   border: 1px dashed var(--border-color);
-  border-radius: 14px;
+  border-radius: 2px;
 }
 .empty-icon {
   font-size: 56px;
@@ -401,7 +401,7 @@ onMounted(() => {
   height: 34px;
   padding: 0 8px;
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--bg-primary);
   color: var(--text-regular, var(--text-primary));
   font-size: 14px;
@@ -409,11 +409,11 @@ onMounted(() => {
   transition: all 0.2s;
 }
 .page-btn:hover:not(:disabled):not(.active) {
-  border-color: #409eff;
-  color: #409eff;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 .page-btn.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--color-primary);
   border-color: transparent;
   color: #fff;
 }

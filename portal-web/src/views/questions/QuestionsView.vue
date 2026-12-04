@@ -495,7 +495,7 @@ onMounted(() => {
 .sidebar-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 16px 12px;
 }
 .sidebar-title {
@@ -519,7 +519,7 @@ onMounted(() => {
   padding: 9px 10px;
   border: none;
   background: none;
-  border-radius: 8px;
+  border-radius: 2px;
   cursor: pointer;
   font-size: 13px;
   color: var(--text-secondary);
@@ -550,7 +550,7 @@ onMounted(() => {
   min-width: 20px;
   height: 18px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: var(--bg-hover);
   color: var(--text-secondary);
   font-size: 11px;
@@ -576,7 +576,7 @@ onMounted(() => {
   gap: 16px;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 20px 24px;
   margin-bottom: 16px;
 }
@@ -594,7 +594,7 @@ onMounted(() => {
   justify-content: center;
   font-size: 24px;
   background: var(--bg-section);
-  border-radius: 10px;
+  border-radius: 2px;
   flex-shrink: 0;
 }
 .view-title {
@@ -627,7 +627,7 @@ onMounted(() => {
   gap: 16px;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 18px 24px;
   transition: all 0.2s;
 }
@@ -648,7 +648,7 @@ onMounted(() => {
   justify-content: center;
   font-size: 22px;
   background: var(--bg-section);
-  border-radius: 10px;
+  border-radius: 2px;
   flex-shrink: 0;
 }
 .stage-name {
@@ -690,7 +690,7 @@ onMounted(() => {
   flex-wrap: wrap;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 12px 16px;
   margin-bottom: 16px;
 }
@@ -708,7 +708,7 @@ onMounted(() => {
 .filter-btn {
   padding: 6px 14px;
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: 2px;
   background: var(--bg-primary);
   color: var(--text-secondary);
   font-size: 13px;
@@ -729,7 +729,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   border: 1px solid var(--border-color);
-  border-radius: 999px;
+  border-radius: 2px;
   padding: 5px 14px;
   background: var(--bg-primary);
 }
@@ -754,7 +754,7 @@ onMounted(() => {
 .question-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 22px 24px;
   transition: all 0.2s;
 }
@@ -786,7 +786,7 @@ onMounted(() => {
 }
 .badge {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 12px;
   font-weight: 500;
   background: var(--bg-hover);
@@ -833,7 +833,7 @@ onMounted(() => {
 .tag {
   padding: 4px 10px;
   background: var(--bg-section);
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 12px;
   color: var(--text-secondary);
 }
@@ -847,7 +847,7 @@ onMounted(() => {
 .empty-state {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 56px 24px;
   text-align: center;
 }
@@ -901,7 +901,7 @@ onMounted(() => {
   gap: 10px;
   padding: 10px 14px;
   border: 1.5px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 2px;
   font-size: 14px;
   color: var(--text-primary);
   line-height: 1.6;
@@ -937,7 +937,7 @@ onMounted(() => {
 }
 .detail-answer .answer-text {
   background: var(--bg-section);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 8px 12px;
   display: inline-block;
 }

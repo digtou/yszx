@@ -102,6 +102,7 @@ async function submitSms(): Promise<void> {
   <div class="login-container">
     <!-- 左侧品牌区（原型 brand-section，<900px 隐藏） -->
     <section class="brand-section">
+      <span class="kicker brand-kicker">Student Edition · 学员工刊</span>
       <div class="brand-logo">
         <img
           v-if="site.setting.logoUrl && !logoFailed"
@@ -126,6 +127,7 @@ async function submitSms(): Promise<void> {
     <section class="login-section">
       <div class="login-box">
         <div class="login-header">
+          <span class="kicker">Sign In</span>
           <h2 class="login-title">欢迎回来</h2>
           <p class="login-subtitle">登录你的账户继续学习</p>
         </div>
@@ -250,133 +252,185 @@ async function submitSms(): Promise<void> {
 </template>
 
 <style scoped>
+/* ==================== 杂志封面式登录页 ==================== */
 .login-container {
   display: flex;
   width: 100%;
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--bg-section);
 }
 
-/* ---------- 左侧品牌区 ---------- */
+/* ---------- 左侧品牌区：墨色封面 ---------- */
 .brand-section {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px;
-  color: #fff;
+  padding: 48px 40px;
+  color: #f4efe3;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgb(191 59 34 / 14%) 0%, transparent 55%),
+    var(--text-primary);
+  position: relative;
+  animation: editorial-rise 0.6s ease both;
+}
+.brand-section::after {
+  /* 纸张颗粒（墨面） */
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+}
+.brand-kicker {
+  color: var(--color-primary-light);
+  margin-bottom: 34px;
+  position: relative;
+  z-index: 1;
 }
 .brand-logo {
-  width: 120px;
-  height: 120px;
-  background: #fff;
-  border-radius: 24px;
+  width: 96px;
+  height: 96px;
+  background: #f4efe3;
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 48px;
-  margin-bottom: 24px;
-  box-shadow: 0 8px 32px rgb(0 0 0 / 20%);
+  font-size: 44px;
+  margin-bottom: 28px;
   overflow: hidden;
+  position: relative;
+  z-index: 1;
+  box-shadow: 8px 8px 0 rgb(191 59 34 / 85%);
 }
 .brand-logo img {
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
 }
 .brand-mark {
   color: var(--color-primary);
-  font-size: 52px;
+  font-size: 48px;
 }
 .brand-title {
-  font-size: 36px;
+  font-family: var(--font-display);
+  font-size: 42px;
   font-weight: 700;
-  margin: 0 0 12px;
+  letter-spacing: 0.08em;
+  margin: 0 0 14px;
+  position: relative;
+  z-index: 1;
 }
 .brand-subtitle {
-  font-size: 18px;
-  opacity: 0.9;
-  margin: 0 0 40px;
+  font-size: 15px;
+  letter-spacing: 0.3em;
+  color: #a49b87;
+  margin: 0 0 46px;
+  position: relative;
+  z-index: 1;
 }
 .brand-features {
   display: flex;
-  gap: 32px;
+  gap: 0;
+  position: relative;
+  z-index: 1;
 }
 .feature-item {
   text-align: center;
+  padding: 0 26px;
+  border-left: 1px solid rgb(244 239 227 / 22%);
+}
+.feature-item:first-child {
+  border-left: none;
 }
 .feature-icon {
-  width: 60px;
-  height: 60px;
-  background: rgb(255 255 255 / 20%);
-  border-radius: 16px;
+  width: 54px;
+  height: 54px;
+  background: rgb(244 239 227 / 8%);
+  border: 1px solid rgb(244 239 227 / 28%);
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
+  font-size: 24px;
   margin: 0 auto 12px;
 }
 .feature-text {
-  font-size: 14px;
-  opacity: 0.9;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: #cfc7b4;
   margin: 0;
 }
 
-/* ---------- 右侧登录盒 ---------- */
+/* ---------- 右侧登录盒：纸面单页 ---------- */
 .login-section {
-  width: 480px;
-  background: #fff;
+  width: 520px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px;
+  padding: 48px 40px;
+  border-left: 1px solid var(--border-color);
 }
 .login-box {
   width: 100%;
-  max-width: 360px;
+  max-width: 380px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-paper);
+  padding: 40px 36px;
+  animation: editorial-rise 0.6s ease 0.15s both;
 }
 .login-header {
-  margin-bottom: 40px;
+  margin-bottom: 34px;
+  border-bottom: 2px solid var(--rule-strong);
+  padding-bottom: 20px;
+}
+.login-header .kicker {
+  margin-bottom: 12px;
 }
 .login-title {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 700;
   color: var(--text-primary);
   margin: 0 0 8px;
+  letter-spacing: 0.04em;
 }
 .login-subtitle {
   color: var(--text-secondary);
   margin: 0;
+  font-size: 14px;
+  letter-spacing: 0.06em;
 }
 
 /* Tab 切换 */
 .login-tabs {
   display: flex;
-  margin-bottom: 32px;
-  border-bottom: 2px solid var(--border-color);
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--border-color);
 }
 .login-tab {
   flex: 1;
-  padding: 12px 0;
+  padding: 11px 0;
   text-align: center;
-  font-size: 16px;
+  font-size: 14px;
+  letter-spacing: 0.1em;
   color: var(--text-secondary);
   cursor: pointer;
   position: relative;
   transition: color 0.2s;
 }
 .login-tab:hover {
-  color: var(--color-primary);
+  color: var(--text-primary);
 }
 .login-tab.active {
-  color: var(--color-primary);
+  color: var(--text-primary);
   font-weight: 600;
 }
 .login-tab.active::after {
   content: '';
   position: absolute;
-  bottom: -2px;
+  bottom: -1px;
   left: 0;
   right: 0;
   height: 2px;
@@ -385,14 +439,16 @@ async function submitSms(): Promise<void> {
 
 /* 表单 */
 .login-form .form-group {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 .login-form label {
   display: block;
   margin-bottom: 8px;
-  font-size: 14px;
-  color: var(--text-primary);
-  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-transform: uppercase;
 }
 .input-emoji {
   margin-right: 6px;
@@ -401,7 +457,7 @@ async function submitSms(): Promise<void> {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
   font-size: 14px;
 }
 .forgot-password {
@@ -415,7 +471,9 @@ async function submitSms(): Promise<void> {
 }
 .login-btn {
   width: 100%;
-  font-size: 16px;
+  font-size: 15px;
+  letter-spacing: 0.35em;
+  padding: 12px 0;
 }
 .phone-input {
   display: flex;
@@ -433,9 +491,10 @@ async function submitSms(): Promise<void> {
 .divider {
   display: flex;
   align-items: center;
-  margin: 24px 0;
+  margin: 26px 0 20px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 12px;
+  letter-spacing: 0.2em;
 }
 .divider::before,
 .divider::after {
@@ -450,19 +509,19 @@ async function submitSms(): Promise<void> {
 .social-login {
   display: flex;
   justify-content: center;
-  gap: 20px;
+  gap: 16px;
 }
 .social-btn {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border: 1px solid var(--border-color);
-  border-radius: 50%;
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
+  font-size: 22px;
   cursor: not-allowed;
-  background: #fff;
+  background: var(--bg-primary);
   opacity: 0.55;
   padding: 0;
   transition: all 0.2s;
@@ -479,7 +538,7 @@ async function submitSms(): Promise<void> {
 }
 .register-link a {
   color: var(--color-primary);
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
 }
 .register-link a:hover {
@@ -493,6 +552,7 @@ async function submitSms(): Promise<void> {
   }
   .login-section {
     width: 100%;
+    border-left: none;
   }
 }
 </style>
